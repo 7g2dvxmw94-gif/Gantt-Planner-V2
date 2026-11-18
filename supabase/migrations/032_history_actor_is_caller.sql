@@ -79,7 +79,10 @@ begin
 
     insert into public.project_history
         (project_id, actor_id, actor_name, action, entity_type, entity_name)
-    values (p_project_id, auth.uid(), null, p_action, p_entity_type, p_entity_name);
+    -- actor_name est NOT NULL : une valeur provisoire, que le declencheur
+    -- remplace par le nom du profil (les contraintes se verifient APRES
+    -- les declencheurs BEFORE).
+    values (p_project_id, auth.uid(), 'Quelqu''un', p_action, p_entity_type, p_entity_name);
 end;
 $$;
 
