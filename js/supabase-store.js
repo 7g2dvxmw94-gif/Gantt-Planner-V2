@@ -627,8 +627,10 @@ export const supabaseStore = {
             this._actorName = (profile?.full_name || profile?.email || user.email || 'Quelqu\'un').trim() || 'Quelqu\'un';
         }
 
-        // SECURITY DEFINER RPC bypasses RLS — actor passed explicitly to avoid
-        // auth.uid()=NULL issues inside SECURITY DEFINER context (migration 014).
+        // SECURITY DEFINER RPC bypasses RLS. Depuis la migration 032, la base
+        // ne croit plus p_actor_id ni p_actor_name : l'auteur inscrit est
+        // l'utilisateur connecte (auth.uid()) et le nom celui de son profil.
+        // Les deux arguments restent envoyes pour la signature de la RPC.
         const { error } = await supabase.rpc('log_project_history', {
             p_project_id:  projectId,
             p_actor_id:    user.id,
