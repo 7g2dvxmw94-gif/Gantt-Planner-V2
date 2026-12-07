@@ -1822,12 +1822,14 @@ class Store {
     /** Pose le calendrier d'un projet (migration 031), normalise par la
      *  regle unique calendrierNormalise. Ne touche PAS au calendrier du
      *  compte, qui reste le modele des nouveaux projets. Rend true une
-     *  fois l'ecriture en base faite, false sinon. */
+     *  fois l'ecriture en base faite, false sinon. `null` retire le
+     *  calendrier du projet, qui suit alors celui du compte (« Annuler »
+     *  des Parametres sur un projet qui n'en avait pas). */
     async setProjectCalendar(projectId, calendar) {
         if (!this.canEdit()) { console.warn('[store] setProjectCalendar: read-only project'); return false; }
         const proj = this._data.projects.find(p => p.id === projectId);
-        const normalise = calendrierNormalise(calendar);
-        if (!proj || !normalise) return false;
+        const normalise = calendar === null ? null : calendrierNormalise(calendar);
+        if (!proj || (calendar !== null && !normalise)) return false;
         proj.calendar = normalise;
         this._save();
         try {

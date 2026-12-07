@@ -118,6 +118,10 @@ const I18N = {
         // Settings - Working calendar
         'settings.calendar.title': 'Calendrier de travail',
         'settings.calendar.hint': 'Détermine les jours sur lesquels les durées se comptent et les tâches se planifient. Aucune tâche ne peut tomber un jour non ouvré.',
+        'settings.calendar.hintCompte': 'Modèle donné aux nouveaux projets, et calendrier des projets qui n\'ont pas encore le leur.',
+        'settings.calendar.cible.legend': 'Calendrier modifié',
+        'settings.calendar.cible.projet': 'Ce projet ({name})',
+        'settings.calendar.cible.compte': 'Calendrier par défaut des nouveaux projets',
         'settings.calendar.workingDays': 'Jours travaillés',
         'settings.calendar.frenchHolidays': 'Appliquer les jours fériés français',
         'settings.calendar.alsaceMoselle': 'Ajouter les fériés d’Alsace-Moselle (Vendredi saint, Saint-Étienne)',
@@ -1020,6 +1024,10 @@ const I18N = {
         // Settings - Working calendar
         'settings.calendar.title': 'Working calendar',
         'settings.calendar.hint': 'Sets which days durations are counted in and tasks are scheduled on. No task can fall on a non-working day.',
+        'settings.calendar.hintCompte': 'Template given to new projects, and calendar of projects that do not have their own yet.',
+        'settings.calendar.cible.legend': 'Calendar being edited',
+        'settings.calendar.cible.projet': 'This project ({name})',
+        'settings.calendar.cible.compte': 'Default calendar for new projects',
         'settings.calendar.workingDays': 'Working days',
         'settings.calendar.frenchHolidays': 'Apply French public holidays',
         'settings.calendar.alsaceMoselle': 'Add Alsace-Moselle holidays (Good Friday, St Stephen\'s Day)',

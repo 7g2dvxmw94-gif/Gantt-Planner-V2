@@ -4,7 +4,7 @@
    ======================================== */
 
 import { store, PLAN_PRICES } from './store.js';
-import { CURRENCIES, formatDateDisplay } from './utils.js';
+import { CURRENCIES, formatDateDisplay, escapeHtml } from './utils.js';
 import { auth } from './auth.js';
 
 const COLOR_PRESETS = [
@@ -40,6 +40,11 @@ class SettingsPanel {
         this._focusTimer = null;
         this._activeTab = 'profil';
         this._snapshot = null;
+        /* Calendrier edite par la section « Calendrier de travail » :
+           'projet' (le projet actif) ou 'compte' (modele des nouveaux
+           projets). Fixe a l'ouverture ; _snapshotCalProjet sert « Annuler ». */
+        this._calCible = 'compte';
+        this._snapshotCalProjet = null;
         /* Ecritures de personnalisation encore en vol vers Supabase.
            _save() les attend avant d'annoncer « enregistre ». */
         this._pendingWrites = new Set();
@@ -328,7 +333,9 @@ class SettingsPanel {
         const showWbs = this._getCustomization('showWbs') !== false;
         const currentLang = getCurrentLang();
         const excludeWeekends = store.getActiveProject()?.excludeWeekends !== false;
-        const cal = store.getCalendrierCompte();
+        const cal = this._calendrierEdite();
+        const projetCal = store.getActiveProject();
+        const peutProjet = !!projetCal && store.canEdit();
 
         return `
             <div class="settings-section">
@@ -401,7 +408,12 @@ class SettingsPanel {
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                         <h3>${t('settings.calendar.title')}</h3>
                     </div>
-                    <p class="settings-hint">${t('settings.calendar.hint')}</p>
+                    <fieldset class="settings-cal-cible">
+                        <legend class="sr-only">${t('settings.calendar.cible.legend')}</legend>
+                        <label for="settingsCalCibleProjet"><input type="radio" name="settingsCalCible" id="settingsCalCibleProjet" value="projet" ${this._calCible === 'projet' ? 'checked' : ''} ${peutProjet ? '' : 'disabled'}> ${escapeHtml(t('settings.calendar.cible.projet', { name: projetCal?.name || '' }))}</label>
+                        <label for="settingsCalCibleCompte"><input type="radio" name="settingsCalCible" id="settingsCalCibleCompte" value="compte" ${this._calCible === 'compte' ? 'checked' : ''}> ${t('settings.calendar.cible.compte')}</label>
+                    </fieldset>
+                    <p class="settings-hint">${t(this._calCible === 'projet' ? 'settings.calendar.hint' : 'settings.calendar.hintCompte')}</p>
 
                     <div class="settings-field">
                         <label class="settings-field-label">${t('settings.calendar.workingDays')}</label>
@@ -517,8 +529,26 @@ class SettingsPanel {
      *  reglages, ce qui lui vaut gratuitement le suivi des ecritures en vol
      *  et la restauration sur « Annuler ». */
     _saveCalendar(patch) {
-        const actuel = store.getCalendrierCompte();
+        const actuel = this._calendrierEdite();
+        const projet = store.getActiveProject();
+        if (this._calCible === 'projet' && projet) {
+            /* Calendrier du projet (C2) : suivi comme les autres ecritures,
+               le toast « Reglages enregistres » attend donc la base. */
+            const write = store.setProjectCalendar(projet.id, { ...actuel, ...patch })
+                .finally(() => this._pendingWrites.delete(write));
+            this._pendingWrites.add(write);
+            return write;
+        }
         return this._saveCustomization('calendar', { ...actuel, ...patch });
+    }
+
+    /** Le calendrier que la section edite : celui du projet actif (ou,
+     *  s'il n'en a pas encore, celui du compte qu'il suit), ou celui du
+     *  compte. */
+    _calendrierEdite() {
+        const projet = store.getActiveProject();
+        if (this._calCible === 'projet' && projet) return projet.calendar || store.getCalendrierCompte();
+        return store.getCalendrierCompte();
     }
 
     _renderSynchroTab() {
@@ -1174,6 +1204,15 @@ class SettingsPanel {
     }
 
     _bindCalendarEvents() {
+        /* Choix du calendrier edite : la section se redessine sur la cible. */
+        this._panel.querySelectorAll('input[name="settingsCalCible"]').forEach(radio => {
+            radio.addEventListener('change', () => {
+                if (!radio.checked) return;
+                this._calCible = radio.value;
+                this._switchTab('general');
+            });
+        });
+
         /* Jours travailles. Le dernier jour ouvre ne peut pas etre retire :
            un calendrier sans aucun jour ouvre ferait tourner
            nextWorkingDay() jusqu'a sa garde de 400 iterations, et toute
@@ -1181,7 +1220,7 @@ class SettingsPanel {
         this._panel.querySelectorAll('.calendar-day-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const jour = Number(btn.dataset.day);
-                const actuels = store.getCalendrierCompte().workingDays || [];
+                const actuels = this._calendrierEdite().workingDays || [];
                 const actif = actuels.includes(jour);
                 if (actif && actuels.length === 1) return;
 
@@ -1221,7 +1260,7 @@ class SettingsPanel {
             addBtn.addEventListener('click', () => {
                 const iso = dateInput.value;
                 if (!iso) return;
-                const actuels = store.getCalendrierCompte().holidays || [];
+                const actuels = this._calendrierEdite().holidays || [];
                 if (actuels.includes(iso)) { dateInput.value = ''; return; }
                 this._saveCalendar({ holidays: [...actuels, iso].sort() });
                 dateInput.value = '';
@@ -1243,7 +1282,7 @@ class SettingsPanel {
             const btn = e.target.closest('.calendar-holiday-remove');
             if (!btn) return;
             const iso = btn.dataset.holiday;
-            const actuels = store.getCalendrierCompte().holidays || [];
+            const actuels = this._calendrierEdite().holidays || [];
             this._saveCalendar({ holidays: actuels.filter(j => j !== iso) });
             this._refreshHolidayList();
             document.dispatchEvent(new CustomEvent('calendar-changed'));
@@ -1252,7 +1291,7 @@ class SettingsPanel {
 
     _refreshHolidayList() {
         const liste = this._panel.querySelector('#settingsHolidayList');
-        if (liste) liste.innerHTML = this._renderCustomHolidays(store.getCalendrierCompte());
+        if (liste) liste.innerHTML = this._renderCustomHolidays(this._calendrierEdite());
     }
 
     _bindAideEvents() {
@@ -1487,6 +1526,16 @@ class SettingsPanel {
     }
 
     _revertToSnapshot() {
+        /* Le calendrier du projet, tel qu'a l'ouverture (null : il suivait
+           celui du compte). */
+        const snapCal = this._snapshotCalProjet;
+        const projetCal = snapCal && store.getProjects().find(p => p.id === snapCal.id);
+        if (projetCal && JSON.stringify(projetCal.calendar || null) !== JSON.stringify(snapCal.calendar)) {
+            const ecriture = store.setProjectCalendar(snapCal.id, snapCal.calendar)
+                .finally(() => this._pendingWrites.delete(ecriture));
+            this._pendingWrites.add(ecriture);
+            document.dispatchEvent(new CustomEvent('calendar-changed'));
+        }
         const snap = this._snapshot;
         /* Suivie comme les autres ecritures : annuler puis recharger aussitot
            ne doit pas laisser la personnalisation abandonnee cote serveur. */
@@ -1524,6 +1573,9 @@ class SettingsPanel {
         // Snapshot current state before any changes
         const settings = store.getSettings();
         this._snapshot = { ...(settings.customization || {}) };
+        const projetActif = store.getActiveProject();
+        this._snapshotCalProjet = projetActif ? { id: projetActif.id, calendar: projetActif.calendar || null } : null;
+        this._calCible = projetActif && store.canEdit() ? 'projet' : 'compte';
         this._isOpen = true;
         this._overlay.classList.add('active');
         this._panel.classList.add('open');
