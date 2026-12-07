@@ -13,11 +13,11 @@ import { snapshotCustomization } from '../cleanup.js';
  * réellement l'arithmétique du moteur. Vérifier l'état de la case aurait
  * prouvé que la case se souvient d'elle-même, rien de plus.
  *
- * Le réglage est GLOBAL au compte, comme le thème et la personnalisation :
- * une fuite casserait les autres specs, task-dependencies en tête, qui
- * attend un saut de week-end. D'où une restauration explicite en fin de
- * test, doublée de la capture confiée au filet de nettoyage — le test
- * peut échouer avant sa dernière ligne.
+ * Depuis C3, le réglage porte sur le calendrier du PROJET de test, qui
+ * naît d'une copie de celui du compte : il ne fuit plus vers les autres
+ * specs. La restauration de fin de test est gardée comme contrôle (la même
+ * saisie redonne la semaine lundi-vendredi), et la capture de la
+ * personnalisation reste confiée au filet de nettoyage.
  */
 
 /* Vendredi 5 juin 2026, sans aucun férié dans le mois. Trois jours ouvrés
@@ -34,11 +34,12 @@ const SAMEDI = '.calendar-day-btn[data-day="6"]';
 async function ouvrirOngletGeneral(page) {
     await page.locator('#settingsBtn').click();
     await page.locator('.settings-tab[data-tab="general"]').click();
-    /* Ce test règle le calendrier du COMPTE. Depuis C2, la section édite
-       par défaut celui du projet actif : choisir le compte. Sans effet
-       tant que le choix n'existe pas. */
-    const cibleCompte = page.locator('#settingsCalCibleCompte');
-    if (await cibleCompte.count()) await cibleCompte.check();
+    /* Le moteur lit le calendrier du PROJET actif (C1), et un projet neuf
+       en a un, copié de celui du compte (C3) : régler le compte ne
+       changerait plus rien à ce projet. Choisir « Ce projet » — le choix
+       par défaut ; explicite pour ne pas dépendre de ce défaut. */
+    const cibleProjet = page.locator('#settingsCalCibleProjet');
+    if (await cibleProjet.count()) await cibleProjet.check();
     await expect(page.locator('#settingsWorkingDays')).toBeVisible();
 }
 
@@ -97,7 +98,7 @@ test('activer le samedi comme jour ouvré : persisté, et pris en compte par le 
     await page.keyboard.press('Escape');
     await expect(page.locator('#taskModalOverlay')).toBeHidden();
 
-    // --- Restauration explicite : le compte est partagé ---
+    // --- Restauration explicite, et contrôle du retour à lundi-vendredi ---
     await ouvrirOngletGeneral(page);
     await page.locator(SAMEDI).click();
     await expect(page.locator(SAMEDI)).not.toHaveClass(/active/);
