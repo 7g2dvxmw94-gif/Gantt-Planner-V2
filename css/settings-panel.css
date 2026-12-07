@@ -831,3 +831,21 @@
 .calendar-holiday-remove:hover {
     color: var(--color-danger, #ef4444);
 }
+
+/* Calendrier par projet (C2) : choix du calendrier edite. */
+.settings-cal-cible {
+    border: none;
+    margin: 0 0 8px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.settings-cal-cible label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--font-size-sm);
+    cursor: pointer;
+}
