@@ -239,6 +239,10 @@ export const supabaseStore = {
             console.error('[supabaseStore] upsertProject:', error);
             throw error;
         }
+        /* La RPC ne nomme pas projects.calendar (migration 031) : sans cet
+           UPDATE, le calendrier d'un projet cree, copie ou importe ne
+           vivait qu'en memoire et disparaissait au rechargement. */
+        if (project.calendar) await this.setProjectCalendar(row.id, project.calendar);
     },
 
     async addProjectMember(projectId, userId, role = 'owner') {
