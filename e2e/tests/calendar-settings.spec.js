@@ -34,6 +34,11 @@ const SAMEDI = '.calendar-day-btn[data-day="6"]';
 async function ouvrirOngletGeneral(page) {
     await page.locator('#settingsBtn').click();
     await page.locator('.settings-tab[data-tab="general"]').click();
+    /* Ce test règle le calendrier du COMPTE. Depuis C2, la section édite
+       par défaut celui du projet actif : choisir le compte. Sans effet
+       tant que le choix n'existe pas. */
+    const cibleCompte = page.locator('#settingsCalCibleCompte');
+    if (await cibleCompte.count()) await cibleCompte.check();
     await expect(page.locator('#settingsWorkingDays')).toBeVisible();
 }
 
