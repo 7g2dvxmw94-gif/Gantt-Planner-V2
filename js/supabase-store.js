@@ -6,7 +6,7 @@
 
 import { supabase } from './supabase-client.js';
 import { auth } from './auth.js';
-import { contrainteDe, datesReellesDe } from './utils.js';
+import { contrainteDe, datesReellesDe, calendrierNormalise } from './utils.js';
 
 /* ---- Mappers Store → Supabase (camelCase → snake_case) ---- */
 
@@ -118,6 +118,7 @@ function rowToProject(row) {
         activeBaselineId: row.active_baseline_id || null,
         statusDate:      row.status_date || null,   // migration 028
         deadline:        row.deadline    || null,   // migration 028
+        calendar:        calendrierNormalise(row.calendar),   // migration 031
         createdAt:       row.created_at,
         updatedAt:       row.updated_at,
         _role:           row._role || 'owner', // rôle de l'utilisateur courant
@@ -472,6 +473,20 @@ export const supabaseStore = {
         }
     },
 
+    /** Ecrit projects.calendar (migration 031), par UPDATE direct comme
+     *  setProjectDates : la RPC upsert_project ne nomme pas la colonne et
+     *  ne l'ecrase donc jamais. */
+    async setProjectCalendar(projectId, calendar) {
+        const { error } = await supabase
+            .from('projects')
+            .update({ calendar: calendrierNormalise(calendar) })
+            .eq('id', projectId);
+        if (error) {
+            console.error('[supabaseStore] setProjectCalendar:', error);
+            throw error;
+        }
+    },
+
     async upsertBaseline(baseline) {
         const user = await auth.getUser();
         const row = {
@@ -670,3 +685,57 @@ export const supabaseStore = {
             .subscribe();
     },
 };
+
+/* ---- Ecritures en cours ----
+   Chaque appel a la base (lecture ou ecriture) qui rend une promesse est
+   compte jusqu'a ce qu'elle se regle. store.ecrituresEnCours() et
+   store.attendreEcritures() s'appuient dessus : plusieurs ecritures
+   partent en arriere-plan (updateTask, propagateDependencies), et un
+   rechargement avant leur fin les perdait (dates-reelles-moteur, runs
+   44290728444, 44300290973, 44561118641). */
+const _enCours = new Set();
+/* Parmi elles, les ECRITURES (tout sauf les get*) : ce sont elles qu'on
+   perdrait en quittant la page. Une lecture en cours (notifications…)
+   n'avertit pas l'utilisateur. */
+const _ecritures = new Set();
+
+function suivre(p, ecriture) {
+    if (!p || typeof p.then !== 'function') return p;
+    _enCours.add(p);
+    if (ecriture) _ecritures.add(p);
+    const retirer = () => { _enCours.delete(p); _ecritures.delete(p); };
+    p.then(retirer, retirer);
+    return p;
+}
+
+/** Compte une ecriture jusqu'a son reglement ; la rend telle quelle. */
+export function suivreEcriture(p) {
+    return suivre(p, true);
+}
+
+export function nombreEcrituresEnCours() {
+    return _enCours.size;
+}
+
+/** Ecritures en base non terminees (lectures exclues). */
+export function nombreEcrituresNonEnregistrees() {
+    return _ecritures.size;
+}
+
+/** Attend que toutes les promesses comptees se reglent, y compris celles
+ *  lancees pendant l'attente. */
+export async function attendreToutesEcritures() {
+    // Borne : un appel periodique (notifications) ne doit pas faire tourner
+    // l'attente sans fin.
+    for (let tour = 0; _enCours.size && tour < 50; tour++) {
+        await Promise.allSettled([..._enCours]);
+    }
+}
+
+for (const [cle, fn] of Object.entries(supabaseStore)) {
+    if (typeof fn !== 'function') continue;
+    supabaseStore[cle] = function (...args) {
+        return suivre(fn.apply(this, args), !cle.startsWith('get'));
+    };
+}
+

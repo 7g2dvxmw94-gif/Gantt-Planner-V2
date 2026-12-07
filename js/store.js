@@ -8,8 +8,8 @@ import { generateId, daysBetween, addDays, addYears, addMonths, formatDateISO,
          workingDaysBetween, defaultCalendar, resetCalendarCache, syncLog,
          contrainteDe, exigenceDuLien, appliquerContrainte, datesReellesDe,
          dateEffectiveContrainte, conflitsContraintes,
-         normaliserRecherche, typeContrainteDepuisTexte } from './utils.js';
-import { supabaseStore } from './supabase-store.js';
+         normaliserRecherche, typeContrainteDepuisTexte, calendrierNormalise } from './utils.js';
+import { supabaseStore, suivreEcriture, nombreEcrituresEnCours, nombreEcrituresNonEnregistrees, attendreToutesEcritures } from './supabase-store.js';
 import { auth } from './auth.js';
 import { numeroterWbs, lireCodeWbs, reconstruireWbsDepuisCodes } from './wbs.js';
 
@@ -1810,9 +1810,31 @@ class Store {
                 fin = this._projectDatesWrite;
                 await fin.catch(() => {});
             }
+            // Base a jour : la barre d'outils (date d'etat) se redessine.
+            this._emit('project:dates', projectId);
             return true;
         } catch (e) {
             console.error('[store] sync setProjectDates:', e?.message || e);
+            return false;
+        }
+    }
+
+    /** Pose le calendrier d'un projet (migration 031), normalise par la
+     *  regle unique calendrierNormalise. Ne touche PAS au calendrier du
+     *  compte, qui reste le modele des nouveaux projets. Rend true une
+     *  fois l'ecriture en base faite, false sinon. */
+    async setProjectCalendar(projectId, calendar) {
+        if (!this.canEdit()) { console.warn('[store] setProjectCalendar: read-only project'); return false; }
+        const proj = this._data.projects.find(p => p.id === projectId);
+        const normalise = calendrierNormalise(calendar);
+        if (!proj || !normalise) return false;
+        proj.calendar = normalise;
+        this._save();
+        try {
+            await supabaseStore.setProjectCalendar(projectId, normalise);
+            return true;
+        } catch (e) {
+            console.error('[store] sync setProjectCalendar:', e?.message || e);
             return false;
         }
     }
@@ -2145,20 +2167,22 @@ class Store {
 
         this._save();
         this._emit('task:update', this._data.tasks[idx]);
-        // Defer Supabase sync so applyPredecessorConstraints (called by caller) can adjust dates first
+        // Defer Supabase sync so applyPredecessorConstraints (called by caller) can adjust dates first.
+        // L'ecriture differee est comptee DES MAINTENANT (suivreEcriture) :
+        // attendreEcritures() ne doit pas la manquer pendant le tour d'attente.
         const updatedTaskId = taskId;
         const hasAssigneeUpdate = updates.assignees !== undefined;
-        setTimeout(() => {
+        suivreEcriture(new Promise(resolve => setTimeout(() => {
             const latest = this._data.tasks.find(t => t.id === updatedTaskId);
-            if (!latest) return;
-            supabaseStore.upsertTask(latest)
+            if (!latest) { resolve(); return; }
+            resolve(supabaseStore.upsertTask(latest)
                 .then(() => {
                     if (hasAssigneeUpdate) {
                         return supabaseStore.syncTaskAssignees(updatedTaskId, latest.assignees || []);
                     }
                 })
-                .catch(e => console.error('[store] sync updateTask:', e));
-        }, 0);
+                .catch(e => console.error('[store] sync updateTask:', e)));
+        }, 0)));
         return this._data.tasks[idx];
     }
 
@@ -2248,7 +2272,22 @@ class Store {
      *  Renvoyer un objet neuf a chaque appel — et cette fonction est
      *  appelee des milliers de fois par recalcul — reconstruirait ce Set
      *  aussi souvent. Le cache est invalide par _invalidateCalendar(). */
+    /** Le calendrier du MOTEUR : celui du projet actif s'il en a un
+     *  (migration 031, C0), sinon celui du compte — projets anterieurs a
+     *  C0. Lu a chaque appel, sans cache propre : changer de projet ne
+     *  peut pas laisser servir le calendrier du precedent. L'objet du
+     *  projet n'est remplace que par setProjectCalendar (objet neuf), ce
+     *  qui garde juste la memoisation des feries, indexee par identite. */
     _getCalendar() {
+        const pid = this._data.settings.activeProjectId;
+        const projet = pid ? this._data.projects.find(p => p.id === pid) : null;
+        if (projet && projet.calendar) return projet.calendar;
+        return this._getCalendrierCompte();
+    }
+
+    /** Le calendrier du COMPTE (settings.customization.calendar) : modele
+     *  des nouveaux projets, et calendrier des projets qui n'en ont pas. */
+    _getCalendrierCompte() {
         if (!this._calendarRef) {
             const stored = this._data.settings.customization?.calendar;
             this._calendarRef = stored
@@ -2275,6 +2314,11 @@ class Store {
      *  saisie en jours ouvres vers une date de fin. */
     getCalendar() {
         return this._getCalendar();
+    }
+
+    /** Le calendrier du compte, que le panneau Parametres edite. */
+    getCalendrierCompte() {
+        return this._getCalendrierCompte();
     }
 
     /** Recale une paire de dates sur des jours ouvres, duree ouvree
@@ -2753,6 +2797,80 @@ class Store {
         }
 
         this._save();
+    }
+
+    /** Nombre d'appels a la base non regles (ecritures en arriere-plan
+     *  comprises, et celle qu'updateTask differe d'un tour). */
+    ecrituresEnCours() {
+        return nombreEcrituresEnCours();
+    }
+
+    /** Ecritures en base non terminees, lectures exclues : ce qu'on perdrait
+     *  en quittant la page (avertissement beforeunload). */
+    ecrituresNonEnregistrees() {
+        return nombreEcrituresNonEnregistrees();
+    }
+
+    /** Rend la main une fois toutes les ecritures en base terminees : a
+     *  attendre avant un rechargement qui doit relire la base. */
+    attendreEcritures() {
+        return attendreToutesEcritures();
+    }
+
+    /** « Mettre a jour le projet », comme MS Project : porte l'avancement
+     *  jusqu'au SOIR de la date d'etat (vide : aujourd'hui). Regles choisies
+     *  par l'utilisateur (19/11/2026) :
+     *   - de 0 a 100 % : fin prevue au plus tard a la date d'etat -> 100 %,
+     *     Debut et Fin reels aux dates prevues ; a cheval -> jours ouvres
+     *     ecoules / duree ouvree (99 % au plus : elle n'est pas finie), Debut
+     *     reel au debut prevu ; apres -> rien ;
+     *   - rien ne recule : une date reelle posee ne bouge pas, un
+     *     avancement n'est jamais diminue, une tache finie est laissee ;
+     *   - un jalon atteint est franchi.
+     *  Phases (deduites de leurs enfants) et permis ne sont pas touches.
+     *  `ids` : la portee (null : tout le projet). Un seul instantane : un
+     *  Ctrl+Z defait tout. Rend le nombre de taches modifiees. */
+    mettreAJourAvancement(dateEtat, ids = null) {
+        if (!this.canEdit()) return 0;
+        const de = dateEtat || formatDateISO(new Date());
+        const cal = this._getCalendar();
+        const portee = ids ? new Set(ids) : null;
+        const lisible = (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(parseISO(d));
+        const modifs = [];
+        for (const t of this.getTasks()) {
+            if (t.isPhase || t.isPermit || (portee && !portee.has(t.id))) continue;
+            const reel = datesReellesDe(t);
+            if (reel.fin) continue;
+            const debut = t.startDate, fin = t.endDate;
+            if (!lisible(debut)) continue;
+            const debutReel = reel.debut || debut;
+            if (t.isMilestone) {
+                if (debut <= de) modifs.push([t.id, { progress: 100, status: 'done', actualStart: debutReel, actualFinish: debutReel }]);
+                continue;
+            }
+            if (!lisible(fin)) continue;
+            if (fin <= de) {
+                modifs.push([t.id, { progress: 100, status: 'done', actualStart: debutReel,
+                    actualFinish: fin >= debutReel ? fin : debutReel }]);
+            } else if (debut <= de) {
+                const duree = Math.max(1, workingDaysBetween(debut, fin, cal));
+                const ecoule = workingDaysBetween(debut, de, cal);
+                const calcule = Math.min(99, Math.round(100 * ecoule / duree));
+                const avancement = Math.max(Number(t.progress) || 0, calcule);
+                const maj = { actualStart: debutReel, progress: avancement };
+                if (!t.status || t.status === 'todo') maj.status = 'in_progress';
+                if (avancement !== t.progress || debutReel !== t.actualStart || maj.status) modifs.push([t.id, maj]);
+            }
+        }
+        if (!modifs.length) return 0;
+        this._snapshot();
+        this._batchingUndo = true;
+        try {
+            modifs.forEach(([id, maj]) => this.updateTask(id, maj));
+        } finally {
+            this._batchingUndo = false;
+        }
+        return modifs.length;
     }
 
     /** Duplique une tache JUSTE APRES elle, en un geste annulable.

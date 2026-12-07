@@ -10,7 +10,7 @@ import { themeManager } from './theme.js';
 import { ganttRenderer, VIRTUAL_THRESHOLD } from './gantt-renderer.js';
 import { taskModal } from './task-modal.js';
 import { ganttInteractions } from './gantt-interactions.js';
-import { $, $$, debounce, formatDateISO, formatDateDisplay, addDays, daysBetween, formatCurrency, formatRate, getCurrencySymbol, getCurrencyConfig, escapeHtml, syncLog, parseISO, isWorkingDay,
+import { $, $$, debounce, formatDateISO, formatDateDisplay, ecartJoursOuvres, addDays, daysBetween, formatCurrency, formatRate, getCurrencySymbol, getCurrencyConfig, escapeHtml, syncLog, parseISO, isWorkingDay,
          createElement, formatDateChiffres, libelleContrainte, contrainteDe, datesReellesDe } from './utils.js';
 import { onboarding } from './onboarding.js';
 import { cloudBackup } from './cloud-backup.js';
@@ -934,6 +934,7 @@ class App {
             ...(activeBaseline ? [
                 { key: '_blStart', label: t('board.blStart'), baseline: true, tooltip: t('baseline.startTooltip', { name: activeBaseline.name }) },
                 { key: '_blEnd',   label: t('board.blEnd'),   baseline: true, tooltip: t('baseline.endTooltip', { name: activeBaseline.name }) },
+                { key: '_blStartVariance', label: t('board.blStartVariance'), baseline: true, tooltip: t('baseline.startVarianceTooltip', { name: activeBaseline.name }) },
                 { key: '_blVariance', label: t('board.blVariance'), baseline: true, tooltip: t('baseline.varianceTooltip', { name: activeBaseline.name }) },
             ] : []),
             { key: 'assignees', label: t('board.assignees') },
@@ -1100,26 +1101,22 @@ class App {
                 tdBlEnd.textContent = blTask ? formatDateDisplay(blTask.endDate) : '—';
                 row.appendChild(tdBlEnd);
 
-                const tdVariance = document.createElement('td');
-                tdVariance.className = 'table-bl-col';
-                if (blTask) {
-                    const variance = Math.round((parseISO(task.endDate) - parseISO(blTask.endDate)) / 86400000);
+                /* Ecarts de debut et de fin, en jours OUVRES (ecartJoursOuvres) :
+                   +Nj retard, -Nj avance, ±0j a l'heure. */
+                const calendrierEcarts = store.getCalendar();
+                const celluleEcart = (actuelle, reference) => {
+                    const td = document.createElement('td');
+                    td.className = 'table-bl-col';
+                    if (!blTask) { td.textContent = '—'; return td; }
+                    const ecart = ecartJoursOuvres(reference, actuelle, calendrierEcarts);
                     const badge = document.createElement('span');
-                    if (variance > 0) {
-                        badge.className = 'bl-variance-late';
-                        badge.textContent = `+${variance}j`;
-                    } else if (variance < 0) {
-                        badge.className = 'bl-variance-early';
-                        badge.textContent = `${variance}j`;
-                    } else {
-                        badge.className = 'bl-variance-ok';
-                        badge.textContent = '±0j';
-                    }
-                    tdVariance.appendChild(badge);
-                } else {
-                    tdVariance.textContent = '—';
-                }
-                row.appendChild(tdVariance);
+                    badge.className = ecart > 0 ? 'bl-variance-late' : ecart < 0 ? 'bl-variance-early' : 'bl-variance-ok';
+                    badge.textContent = ecart > 0 ? `+${ecart}j` : ecart < 0 ? `${ecart}j` : '±0j';
+                    td.appendChild(badge);
+                    return td;
+                };
+                row.appendChild(celluleEcart(task.startDate, blTask?.startDate));
+                row.appendChild(celluleEcart(task.endDate, blTask?.endDate));
             }
 
             // Assignees
@@ -1985,6 +1982,7 @@ class App {
 
         // Baseline
         this._bindBaseline();
+        this._bindDateEtat();
     }
 
     /* ---- Role-based UI gating ---- */
@@ -2034,6 +2032,176 @@ class App {
             }
         } else if (badge) {
             badge.remove();
+        }
+    }
+
+    /* ---- Date d'etat (barre d'outils) ----
+       Le champ projects.status_date, celui du rapport DCMA : les deux
+       ecrivent par store.setProjectDates(), qui ordonne les ecritures
+       (#87) et emet 'project:dates' une fois la base a jour. Vide, la
+       date d'etat est la date du jour. */
+
+    _bindDateEtat() {
+        const btn = document.getElementById('dateEtatBtn');
+        const pop = document.getElementById('dateEtatPopover');
+        if (!btn || !pop) return;
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (pop.style.display !== 'none') this._fermerDateEtat(); else this._ouvrirDateEtat();
+        });
+        document.addEventListener('click', (e) => {
+            if (!document.getElementById('dateEtatWrap')?.contains(e.target)) this._fermerDateEtat(false);
+        });
+        pop.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); this._fermerDateEtat(); }
+        });
+        /* Fermer le panneau quand l'evenement porte sur un AUTRE projet que
+           celui affiche A SON OUVERTURE (_ouvrirDateEtat pose la reference).
+           setActiveProject() pose l'id tout de suite et n'emet
+           'project:change' qu'apres le chargement depuis Supabase : comparer
+           au precedent evenement (#175) refermait un panneau ouvert dans
+           l'intervalle, sur le nouveau projet (runs 44603256000,
+           44649900013). */
+        this._dateEtatProjetId = null;
+        store.on('project:change', () => {
+            const id = store.getActiveProject()?.id ?? null;
+            if (id !== this._dateEtatProjetId) this._fermerDateEtat(false);
+            this._majBoutonDateEtat();
+        });
+        store.on('project:dates', () => this._majBoutonDateEtat());
+        this._majBoutonDateEtat();
+    }
+
+    _majBoutonDateEtat() {
+        const btn = document.getElementById('dateEtatBtn');
+        if (!btn) return;
+        const iso = store.getActiveProject()?.statusDate || null;
+        const texte = iso
+            ? t('toolbar.dateEtat.valeur', { date: formatDateDisplay(iso) })
+            : t('toolbar.dateEtat.aujourdhui', { date: formatDateDisplay(formatDateISO(new Date())) });
+        btn.setAttribute('aria-label', texte);
+        btn.setAttribute('title', texte);
+        btn.classList.toggle('date-etat-reglee', !!iso);
+        const libelle = btn.querySelector('.date-etat-libelle');
+        if (libelle) libelle.textContent = iso ? formatDateDisplay(iso) : t('toolbar.dateEtat');
+    }
+
+    _ouvrirDateEtat() {
+        const btn = document.getElementById('dateEtatBtn');
+        const pop = document.getElementById('dateEtatPopover');
+        const projet = store.getActiveProject();
+        if (!btn || !pop || !projet) return;
+        this._dateEtatProjetId = projet.id;
+        const desactive = store.canEdit() ? '' : ' disabled';
+        pop.innerHTML = `
+            <div class="bl-pop-header"><span class="bl-pop-title" id="dateEtatTitre">${escapeHtml(t('toolbar.dateEtat'))}</span></div>
+            <div class="date-etat-corps">
+                <label class="sr-only" for="dateEtatChamp">${escapeHtml(t('toolbar.dateEtat'))}</label>
+                <input type="date" class="input" id="dateEtatChamp" value="${escapeHtml(projet.statusDate || '')}"${desactive}>
+                <button type="button" class="btn btn-secondary" id="dateEtatAujourdhui"${desactive}>${escapeHtml(t('toolbar.dateEtat.effacer'))}</button>
+                <p class="date-etat-aide">${escapeHtml(t('toolbar.dateEtat.aide'))}</p>
+                <button type="button" class="btn btn-primary date-etat-maj" id="mettreAJourBtn" aria-haspopup="dialog"${desactive}>${escapeHtml(t('maj.ouvrir'))}</button>
+                <label class="date-etat-option"><input type="checkbox" id="lignesAvancementCase"${store.getSettings().customization?.lignesAvancement === true ? ' checked' : ''}> ${escapeHtml(t('toolbar.dateEtat.lignes'))}</label>
+            </div>`;
+        /* Lignes d'avancement : reglage d'affichage du compte (lecture
+           seule comprise : il ne modifie pas le projet). */
+        const caseLignes = pop.querySelector('#lignesAvancementCase');
+        caseLignes.addEventListener('change', async () => {
+            const customization = { ...(store.getSettings().customization || {}), lignesAvancement: caseLignes.checked };
+            const ecriture = store.updateSettings({ customization });
+            ganttRenderer.refreshDependencies();
+            await ecriture;
+        });
+        pop.querySelector('#mettreAJourBtn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            this._fermerDateEtat(false);
+            this._ouvrirMettreAJour();
+        });
+        const champ = pop.querySelector('#dateEtatChamp');
+        const ecrire = async (valeur) => {
+            const p = store.getActiveProject();
+            if (!p) return;
+            await store.setProjectDates(p.id, { statusDate: valeur || null, deadline: p.deadline || null });
+            this._majBoutonDateEtat();
+        };
+        champ.addEventListener('change', () => ecrire(champ.value));
+        pop.querySelector('#dateEtatAujourdhui').addEventListener('click', async (e) => {
+            e.stopPropagation();
+            /* Inscrit la date du jour et l'enregistre (l'ancien comportement,
+               effacer, ne se voyait pas : champ vide avant comme apres). */
+            champ.value = formatDateISO(new Date());
+            await ecrire(champ.value);
+        });
+        pop.style.display = 'block';
+        const rect = btn.getBoundingClientRect();
+        pop.style.top = (rect.bottom + 4) + 'px';
+        pop.style.right = Math.max(8, window.innerWidth - rect.right) + 'px';
+        btn.setAttribute('aria-expanded', 'true');
+        btn.classList.add('active');
+        champ.focus();
+    }
+
+    /** Fenetre « Mettre a jour le projet » (store.mettreAJourAvancement). */
+    _ouvrirMettreAJour() {
+        const projet = store.getActiveProject();
+        if (!projet || !store.canEdit()) return;
+        const iso = projet.statusDate || formatDateISO(new Date());
+        const nbSel = this._selectedTaskIds.size;
+        const overlay = document.createElement('div');
+        overlay.id = 'mettreAJourModal';
+        overlay.className = 'modal-overlay active';
+        overlay.innerHTML = `
+            <div class="modal maj-modal" role="dialog" aria-modal="true" aria-labelledby="majTitre" aria-describedby="majIntro">
+                <div class="modal-header"><h2 class="modal-title" id="majTitre"></h2></div>
+                <div class="modal-body">
+                    <p id="majIntro"></p>
+                    <fieldset class="maj-portee">
+                        <legend class="sr-only"></legend>
+                        <label><input type="radio" name="majPortee" value="tout" checked> <span class="maj-tout"></span></label>
+                        <label><input type="radio" name="majPortee" value="selection"${nbSel ? '' : ' disabled'}> <span class="maj-sel"></span></label>
+                    </fieldset>
+                    <p class="maj-regles"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary maj-annuler"></button>
+                    <button type="button" class="btn btn-primary maj-valider"></button>
+                </div>
+            </div>`;
+        overlay.querySelector('#majTitre').textContent = t('maj.titre');
+        overlay.querySelector('#majIntro').textContent = t('maj.intro', { date: formatDateDisplay(iso) });
+        overlay.querySelector('legend').textContent = t('maj.portee');
+        overlay.querySelector('.maj-tout').textContent = t('maj.tout');
+        overlay.querySelector('.maj-sel').textContent = t('maj.selection', { n: nbSel });
+        overlay.querySelector('.maj-regles').textContent = t('maj.regles');
+        overlay.querySelector('.maj-annuler').textContent = t('maj.annuler');
+        overlay.querySelector('.maj-valider').textContent = t('maj.valider');
+        document.body.appendChild(overlay);
+
+        const bouton = document.getElementById('dateEtatBtn');
+        const fermer = () => { overlay.remove(); if (bouton) bouton.focus(); };
+        overlay.querySelector('.maj-annuler').addEventListener('click', fermer);
+        overlay.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); fermer(); } });
+        overlay.addEventListener('click', (e) => { if (e.target === overlay) fermer(); });
+        overlay.querySelector('.maj-valider').addEventListener('click', () => {
+            const selection = overlay.querySelector('input[name="majPortee"]:checked')?.value === 'selection';
+            const n = store.mettreAJourAvancement(projet.statusDate || null, selection ? [...this._selectedTaskIds] : null);
+            fermer();
+            this._showToast(t(n ? 'maj.fait' : 'maj.rien', { n, date: formatDateDisplay(iso) }), n ? 'success' : 'info');
+        });
+        overlay.querySelector('.maj-valider').focus();
+    }
+
+    /** Ferme le panneau ; rend le focus au bouton s'il etait dedans. */
+    _fermerDateEtat(rendreFocus = true) {
+        const btn = document.getElementById('dateEtatBtn');
+        const pop = document.getElementById('dateEtatPopover');
+        if (!pop || pop.style.display === 'none') return;
+        const focusDedans = pop.contains(document.activeElement);
+        pop.style.display = 'none';
+        if (btn) {
+            btn.setAttribute('aria-expanded', 'false');
+            btn.classList.remove('active');
+            if (rendreFocus || focusDedans) btn.focus();
         }
     }
 
@@ -4752,10 +4920,10 @@ thead{display:table-header-group}
                 });
 
                 if (n.taskId) {
-                    item.addEventListener('click', () => {
+                    item.addEventListener('click', async () => {
                         panel.remove();
                         if (n.projectId) {
-                            store.setActiveProject(n.projectId);
+                            await store.setActiveProject(n.projectId);
                             this._dashboardFilterProjectId = null;
                             this._costsFilterProjectId = null;
                             ganttRenderer.render();
@@ -5329,8 +5497,8 @@ thead{display:table-header-group}
 
         // Click handler to switch to project
         container.querySelectorAll('[data-project-id]').forEach(row => {
-            row.addEventListener('click', () => {
-                store.setActiveProject(row.dataset.projectId);
+            row.addEventListener('click', async () => {
+                await store.setActiveProject(row.dataset.projectId);
                 this._dashboardFilterProjectId = null;
                 this._costsFilterProjectId = null;
                 ganttRenderer.render();
@@ -7762,9 +7930,14 @@ tr:nth-child(even){background:#fafbfc}
             nameSpan.className = 'project-item-name';
             nameSpan.textContent = p.name;
             nameSpan.style.cssText = 'flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;';
-            nameSpan.addEventListener('click', (e) => {
+            nameSpan.addEventListener('click', async (e) => {
                 e.stopPropagation();
-                store.setActiveProject(p.id);
+                /* La liste se ferme D'ABORD : fermee apres le chargement, elle
+                   restait ouverte pendant celui-ci, et un clic sur le
+                   selecteur la refermait au lieu de l'ouvrir (run
+                   44735985140, 13 tests). */
+                dropdown.remove();
+                await store.setActiveProject(p.id);
                 this._dashboardFilterProjectId = null;
                 this._costsFilterProjectId = null;
                 ganttRenderer.render();
@@ -7773,7 +7946,6 @@ tr:nth-child(even){background:#fafbfc}
                 this._renderProjectName();
                 this._refreshPhaseFilter();
                 this._refreshCurrentView();
-                dropdown.remove();
             });
             item.appendChild(nameSpan);
 
@@ -7828,7 +8000,7 @@ tr:nth-child(even){background:#fafbfc}
                 return;
             }
             if (dup) {
-                store.setActiveProject(dup.id);
+                await store.setActiveProject(dup.id);
                 this._dashboardFilterProjectId = null;
                 this._costsFilterProjectId = null;
                 ganttRenderer.render();
@@ -7918,7 +8090,13 @@ tr:nth-child(even){background:#fafbfc}
             budgetUsed: 0,
         });
 
-        store.setActiveProject(project.id);
+        /* ATTENDU : setActiveProject() charge le projet depuis Supabase et
+           n'emet 'project:change' qu'ensuite. Non attendu, le toast « cree »
+           paraissait avant ce chargement, qui ecrasait ensuite ce qu'on
+           avait fait entre-temps (une baseline disparaissait de la liste,
+           le panneau « Date d'etat » se refermait). Meme chose aux autres
+           appels de setActiveProject() de ce fichier. */
+        await store.setActiveProject(project.id);
         this._dashboardFilterProjectId = null;
         this._costsFilterProjectId = null;
         ganttRenderer.render();
@@ -8347,5 +8525,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const app = new App();
     window.app = app; // Expose globally for trial banner inline handlers
+
+    /* Quitter la page (rechargement, fermeture de l'onglet) pendant une
+       ecriture en base la perdrait : le navigateur demande confirmation
+       (« Quitter la page ? »). Sans ecriture en cours, on quitte librement. */
+    window.addEventListener('beforeunload', (e) => {
+        if (store.ecrituresNonEnregistrees() === 0) return;
+        e.preventDefault();
+        e.returnValue = '';
+    });
+
     app.init();
 });

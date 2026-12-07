@@ -441,6 +441,36 @@
     pointer-events: none;
 }
 
+/* Date d'etat (status date) : pointille, distinct du trait plein du jour. */
+.date-etat-ligne {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    border-left: 2px dashed var(--color-primary);
+    z-index: 5;
+    pointer-events: none;
+}
+
+/* Lignes d'avancement (D3) : zigzag du trait de la date d'etat au %
+   acheve de chaque tache ; point rouge pour une tache en retard. */
+.ligne-avancement {
+    fill: none;
+    stroke: var(--color-error);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+}
+
+.ligne-avancement-point {
+    fill: var(--bg-base);
+    stroke: var(--color-error);
+    stroke-width: 1.5;
+}
+
+.ligne-avancement-point.en-retard {
+    fill: var(--color-error);
+}
+
 .today-marker {
     position: absolute;
     top: -22px;

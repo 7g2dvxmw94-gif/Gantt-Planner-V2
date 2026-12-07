@@ -156,6 +156,26 @@
 
 ---
 
+### A6. Calendrier du projet
+Le calendrier (jours ouvrés, fériés français, Alsace-Moselle, fériés propres) appartient au projet et vaut pour tous ses membres ; celui du compte n'est que le modèle des nouveaux projets.
+
+| # | Étape | Action | Résultat attendu | ✓/✗ |
+|---|-------|--------|------------------|-----|
+| 1 | Persistance | Poser au projet un calendrier lun-sam, sans fériés français, Alsace-Moselle, fériés 12/06, 30/02 (illisible), 29/05, 12/06 (doublon) ; recharger | Relu : lun-sam, fériés 29/05 et 12/06, sans fériés français, Alsace-Moselle ; le calendrier du compte est inchangé (`calendrier-projet-persistance.spec.js`) | |
+
+---
+
+### A7. Date d'état du projet
+La date à laquelle on fait le point d'avancement (« status date » de MS Project). Vide, c'est la date du jour.
+
+| # | Étape | Action | Résultat attendu | ✓/✗ |
+|---|-------|--------|------------------|-----|
+| 1 | Barre d'outils | Projet neuf ; ouvrir « Date d'état » dans la barre, saisir 10/06/2026 ; ouvrir le rapport DCMA ; recharger ; puis « Aujourd'hui » | Le bouton dit « aujourd'hui », puis la date réglée (nom et infobulle) ; le rapport DCMA lit la même date ; relue après rechargement ; « Aujourd'hui » l'efface (`date-etat-barre.spec.js`) | |
+| 2 | Gantt | W 11 → 12/06/2026 ; date d'état 10/06, puis 12/06, puis effacée | Un trait vertical pointillé dans chaque ligne, à la fin du 10/06 (bord gauche de W), puis deux colonnes plus loin ; effacée, plus de trait (`date-etat-gantt.spec.js`) | |
+| 3 | Mettre à jour le projet | A 01→05/06, B 08→12/06, C 08→12/06 à 80 %, D 15→19/06, F finie le 04/06, jalon M 05/06 ; date d'état 10/06 ; « Mettre à jour le projet », tout le projet ; puis Annuler | A 100 % réel 01→05 ; B 60 % commencée le 08 ; C reste à 80 %, commencée le 08 ; D et F inchangées ; M franchi ; une annulation rend tout (`mettre-a-jour-projet.spec.js`) | |
+
+---
+
 ## B. Gestion des Tâches
 
 ### B1. Créer une tâche simple
