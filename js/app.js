@@ -2840,7 +2840,9 @@ ${assignLines.join('\n')}
     async _exportPPT(sections = ['table', 'timeline', 'resources', 'costs'], tlStart, tlEnd) {
         this._showToast(t('toast.pptGenerating'), 'info');
         try {
-            const { default: PptxGenJS } = await import('https://esm.sh/pptxgenjs');
+            /* Version exacte, comme tout code tiers : sans elle, esm.sh
+               servait la derniere publiee (4.0.1 le 08/12/2026). */
+            const { default: PptxGenJS } = await import('https://esm.sh/pptxgenjs@4.0.1');
             const project  = store.getActiveProject();
             const allTasks = store.getTasks();
             const resources = store.getResources();

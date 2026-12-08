@@ -2,7 +2,11 @@
    SUPABASE CLIENT — Singleton
    ======================================== */
 
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+/* Version EXACTE : « @2 » servait la derniere 2.x publiee, sans revue ni
+   passage par la CI — et c'est ce module qui tient les jetons de session.
+   2.120.0 est celle que « @2 » servait le 08/12/2026 (publiee le
+   30/11/2026). Monter de version = changer cette ligne, par une PR. */
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
 
 // Identifiants du projet Supabase
 const SUPABASE_URL     = 'https://hwvgurxiwmvwhvjwfwru.supabase.co';
