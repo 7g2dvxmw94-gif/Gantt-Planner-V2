@@ -4490,6 +4490,17 @@ class Store {
                l'import disparaissait en entier. */
             await this._persisterImport(newProject, tasks, ressourcesCreees, ressourcesEmpruntees);
 
+            /* Les phases suivent leurs enfants dès l'import, comme aux
+               imports JSON et Excel et au chargement (_loadProjectData).
+               Sans cela, une phase gardait l'avancement du fichier (MS
+               Project le pondère par la durée) et restait sans dates
+               réelles — écartées plus haut au motif qu'elle « les tire de
+               ses enfants » — jusqu'au rechargement suivant. APRÈS
+               l'écriture : _recalculatePhase écrit chaque phase sans
+               attendre (#145). */
+            this._recalculerToutesLesPhases(this._data.tasks.filter(t => t.projectId === newProjectId && t.isPhase));
+            this._save();
+
             this._emit('project:import', newProjectId);
             return newProject;
         } catch (e) {
