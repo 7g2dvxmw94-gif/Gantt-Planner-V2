@@ -30,10 +30,10 @@ import { snapshotCustomization } from '../cleanup.js';
  * aux dates des tâches assignées (app.js:1135-1137), soit ici ce samedi
  * seul. Attendu 100 % ; le code affiche 0 %.
  *
- * LE RÉGLAGE EST GLOBAL AU COMPTE, comme dans calendar-settings.spec.js :
- * une fuite casserait les autres specs. D'où la restauration explicite en
- * fin de test, doublée de la capture confiée au filet de nettoyage — le
- * test peut échouer avant sa dernière ligne.
+ * Depuis C3, le réglage porte sur le calendrier du PROJET de test (copie
+ * de celui du compte à sa naissance), comme dans calendar-settings.spec.js.
+ * La restauration de fin de test est gardée, doublée de la capture confiée
+ * au filet de nettoyage.
  */
 
 /* Samedi 19 décembre 2026. Décembre ne porte qu'un férié français, le 25 :
@@ -45,11 +45,12 @@ const SAMEDI_BTN = '.calendar-day-btn[data-day="6"]';
 async function ouvrirOngletGeneral(page) {
     await page.locator('#settingsBtn').click();
     await page.locator('.settings-tab[data-tab="general"]').click();
-    /* Ce test règle le calendrier du COMPTE. Depuis C2, la section édite
-       par défaut celui du projet actif : choisir le compte. Sans effet
-       tant que le choix n'existe pas. */
-    const cibleCompte = page.locator('#settingsCalCibleCompte');
-    if (await cibleCompte.count()) await cibleCompte.check();
+    /* Le moteur lit le calendrier du PROJET actif (C1), et un projet neuf
+       en a un, copié de celui du compte (C3) : régler le compte ne
+       changerait plus rien à ce projet. Choisir « Ce projet » — le choix
+       par défaut ; explicite pour ne pas dépendre de ce défaut. */
+    const cibleProjet = page.locator('#settingsCalCibleProjet');
+    if (await cibleProjet.count()) await cibleProjet.check();
     await expect(page.locator('#settingsWorkingDays')).toBeVisible();
 }
 
@@ -136,7 +137,7 @@ test('la charge d\'une ressource compte les samedis quand ils sont ouvrés', asy
     await expect(chargeGlobale).toBeVisible();
     await expect(chargeGlobale).toContainText('100%', { timeout: 10_000 });
 
-    // --- Restauration : le calendrier est partagé par tout le compte ---
+    // --- Restauration du calendrier du projet ---
     await ouvrirOngletGeneral(page);
     await page.locator(SAMEDI_BTN).click();
     await expect(page.locator(SAMEDI_BTN)).not.toHaveClass(/active/);

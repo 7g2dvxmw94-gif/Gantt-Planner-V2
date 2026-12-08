@@ -1410,6 +1410,7 @@ class Store {
             resourceIds: [],
             ...project,
         };
+        newProject.calendar = this._calendrierDeNaissance(project?.calendar);
         this._data.projects.push(newProject);
         this._save();
         this._emit('project:add', newProject);
@@ -1562,6 +1563,7 @@ class Store {
             ...source,
             id: newProjectId,
             name: source.name + ' (copie)',
+            calendar: this._calendrierDeNaissance(source.calendar),
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
         };
@@ -2285,6 +2287,15 @@ class Store {
         const projet = pid ? this._data.projects.find(p => p.id === pid) : null;
         if (projet && projet.calendar) return projet.calendar;
         return this._getCalendrierCompte();
+    }
+
+    /** Le calendrier d'un projet qui nait (creation, copie, import) :
+     *  celui qu'il apporte, normalise, sinon une COPIE de celui du compte.
+     *  Sans calendrier propre, un projet suivrait le compte : changer plus
+     *  tard le calendrier du compte deplacerait ses dates. Ecrit en base
+     *  par supabaseStore.upsertProject(). */
+    _calendrierDeNaissance(calendrier) {
+        return calendrierNormalise(calendrier) || calendrierNormalise(this._getCalendrierCompte());
     }
 
     /** Le calendrier du COMPTE (settings.customization.calendar) : modele
@@ -3841,6 +3852,7 @@ class Store {
                 const newProject = {
                     ...data.project,
                     id: newProjectId,
+                    calendar: this._calendrierDeNaissance(data.project.calendar),
                     createdAt: new Date().toISOString(),
                     updatedAt: new Date().toISOString(),
                 };
@@ -4415,6 +4427,7 @@ class Store {
             const newProject = {
                 id: newProjectId,
                 name: projectName,
+                calendar: this._calendrierDeNaissance(null),
                 createdAt: new Date().toISOString(),
                 updatedAt: new Date().toISOString(),
                 /* Sans ce tableau, les ressources importées existent mais
@@ -4756,6 +4769,7 @@ class Store {
             const newProject = {
                 id: newProjectId,
                 name: projectName,
+                calendar: this._calendrierDeNaissance(null),
                 createdAt: new Date().toISOString(),
                 updatedAt: new Date().toISOString(),
                 /* Sans ce tableau, les ressources importées n'appartiennent à
