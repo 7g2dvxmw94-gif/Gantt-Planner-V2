@@ -234,15 +234,17 @@ export const supabaseStore = {
             p_budget_used: row.budget_used || 0,
             p_color:       row.color       || null,
             p_zoom_level:  row.zoom_level  || 'week',
+            /* Le calendrier part AVEC le projet, dans la meme transaction
+               (migration 036). Il partait avant dans un second appel
+               (PATCH) : creation non atomique, et un aller-retour de plus
+               avant que l'utilisateur voie son projet. NULL : la RPC laisse
+               le calendrier tel quel (a la creation, le defaut de colonne). */
+            p_calendar:    project.calendar ? calendrierNormalise(project.calendar) : null,
         });
         if (error) {
             console.error('[supabaseStore] upsertProject:', error);
             throw error;
         }
-        /* La RPC ne nomme pas projects.calendar (migration 031) : sans cet
-           UPDATE, le calendrier d'un projet cree, copie ou importe ne
-           vivait qu'en memoire et disparaissait au rechargement. */
-        if (project.calendar) await this.setProjectCalendar(row.id, project.calendar);
     },
 
     async addProjectMember(projectId, userId, role = 'owner') {
@@ -478,8 +480,10 @@ export const supabaseStore = {
     },
 
     /** Ecrit projects.calendar (migration 031), par UPDATE direct comme
-     *  setProjectDates : la RPC upsert_project ne nomme pas la colonne et
-     *  ne l'ecrase donc jamais. */
+     *  setProjectDates : la modification du calendrier SEUL (Parametres),
+     *  y compris son retrait (null), que upsert_project ne sait pas faire —
+     *  depuis 036, elle ecrit p_calendar avec le projet, mais un NULL y
+     *  laisse le calendrier tel quel. */
     async setProjectCalendar(projectId, calendar) {
         const { error } = await supabase
             .from('projects')
