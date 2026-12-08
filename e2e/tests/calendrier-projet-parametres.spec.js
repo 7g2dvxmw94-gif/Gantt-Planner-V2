@@ -44,12 +44,12 @@ test('les Paramètres éditent le calendrier du projet actif, sans toucher à ce
     await snapshotCustomization(page);
     await createProject(page, nomProjet);
 
-    /* DISCRIMINANT — LE SAMEDI EST CHÔMÉ AU COMPTE, ET LE PROJET NEUF N'A
-       PAS DE CALENDRIER. Ferme « le samedi était déjà ouvré » (compte
-       partagé). */
+    /* DISCRIMINANT — LE SAMEDI EST CHÔMÉ AU COMPTE ET AU PROJET NEUF (qui
+       naît avec une copie du calendrier du compte, C3). Ferme « le samedi
+       était déjà ouvré » (compte partagé). */
     const avant = await etat(page);
     expect(avant.compte, 'samedi chômé au calendrier du compte').not.toContain(6);
-    expect(avant.projet, 'projet neuf sans calendrier propre').toBeNull();
+    expect(avant.projet ?? [], 'samedi chômé au calendrier du projet neuf').not.toContain(6);
 
     await ouvrirOngletGeneral(page);
 
