@@ -4675,7 +4675,7 @@ thead{display:table-header-group}
                 const initials = (e.actorName || '?').split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
                 const icon = entityIcon[e.entityType] || '•';
                 return `
-                <div style="display:flex;align-items:flex-start;gap:0.625rem;padding:0.5rem 1.25rem;transition:background .15s;" onmouseover="this.style.background='var(--bg-muted)'" onmouseout="this.style.background=''">
+                <div class="historique-entree" style="display:flex;align-items:flex-start;gap:0.625rem;padding:0.5rem 1.25rem;transition:background .15s;">
                     <div style="flex-shrink:0;width:28px;height:28px;border-radius:50%;background:var(--color-primary);color:var(--text-inverse);font-size:0.65rem;font-weight:700;display:flex;align-items:center;justify-content:center;">${escapeHtml(initials)}</div>
                     <div style="flex:1;min-width:0;">
                         <div style="font-size:0.82rem;color:var(--text-primary);line-height:1.35;">
@@ -8295,7 +8295,7 @@ tr:nth-child(even){background:#fafbfc}
         if (trialExpired) {
             banner.innerHTML = `
                 <span>${t('plan.trial.expired')}</span>
-                <button onclick="window.app._showUpgradeModal('trial')" style="background:rgba(255,255,255,0.25);border:1px solid rgba(255,255,255,0.5);color:#fff;border-radius:6px;padding:3px 12px;font-size:12px;cursor:pointer;font-weight:600;">
+                <button class="trial-banner-cta" style="background:rgba(255,255,255,0.25);border:1px solid rgba(255,255,255,0.5);color:#fff;border-radius:6px;padding:3px 12px;font-size:12px;cursor:pointer;font-weight:600;">
                     ${t('plan.trial.cta')}
                 </button>
             `;
@@ -8303,7 +8303,7 @@ tr:nth-child(even){background:#fafbfc}
             const s = daysLeft > 1 ? 's' : '';
             banner.innerHTML = `
                 <span>${t('plan.trial.banner', { days: daysLeft, s })}</span>
-                <button onclick="window.app._showUpgradeModal('trial')" style="background:rgba(255,255,255,0.25);border:1px solid rgba(255,255,255,0.5);color:#fff;border-radius:6px;padding:3px 12px;font-size:12px;cursor:pointer;font-weight:600;">
+                <button class="trial-banner-cta" style="background:rgba(255,255,255,0.25);border:1px solid rgba(255,255,255,0.5);color:#fff;border-radius:6px;padding:3px 12px;font-size:12px;cursor:pointer;font-weight:600;">
                     ${t('plan.trial.cta')}
                 </button>
             `;
@@ -8311,6 +8311,10 @@ tr:nth-child(even){background:#fafbfc}
             // Free plan, no trial — subtle upgrade nudge
             return;
         }
+
+        /* Ecouteur pose ici, et non onclick en ligne : la CSP de
+           index.html refuse les gestionnaires en ligne. */
+        banner.querySelector('.trial-banner-cta')?.addEventListener('click', () => this._showUpgradeModal('trial'));
 
         document.body.prepend(banner);
         // Push header down to avoid overlap
@@ -8526,7 +8530,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     await store.initFromSupabase();
 
     const app = new App();
-    window.app = app; // Expose globally for trial banner inline handlers
+    window.app = app; // Expose globalement (outils de diagnostic et tests E2E)
 
     /* Quitter la page (rechargement, fermeture de l'onglet) pendant une
        ecriture en base la perdrait : le navigateur demande confirmation

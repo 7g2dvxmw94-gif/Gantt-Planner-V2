@@ -2,6 +2,15 @@
 <html lang="fr" data-theme="light">
 <head>
     <meta charset="UTF-8">
+    <!-- Politique de securite du contenu (GitHub Pages ne permet pas
+         d'en-tete HTTP : balise meta, avant tout script). AUCUN script ni
+         gestionnaire en ligne : un script parvenu dans la page par un
+         echappement manque ne s'execute pas. Hotes mesures le 09/12/2026 :
+         jsDelivr (supabase-js, MSAL), esm.sh (pptxgenjs), SheetJS, Google
+         (api.js, gsi/client, API Drive), Microsoft (connexion, Graph),
+         Supabase (REST, temps reel), Google Fonts. Ajouter un hote ici
+         quand le code en charge un nouveau. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://esm.sh https://cdn.sheetjs.com https://apis.google.com https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://hwvgurxiwmvwhvjwfwru.supabase.co wss://hwvgurxiwmvwhvjwfwru.supabase.co https://www.googleapis.com https://content.googleapis.com https://oauth2.googleapis.com https://accounts.google.com https://login.microsoftonline.com https://graph.microsoft.com; frame-src https://accounts.google.com https://content.googleapis.com https://docs.google.com https://login.microsoftonline.com; object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Gantly - Outil de planification de projets avec diagramme de Gantt interactif">
     <meta name="theme-color" content="#6366F1" media="(prefers-color-scheme: light)">
