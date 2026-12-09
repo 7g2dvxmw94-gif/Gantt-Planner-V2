@@ -41,7 +41,11 @@ class OneDriveBackup {
 
         await new Promise((resolve, reject) => {
             const s = document.createElement('script');
-            s.src = 'https://alcdn.msauth.net/browser/2.38.3/js/msal-browser.min.js';
+            /* jsDelivr, depuis le paquet npm officiel @azure/msal-browser :
+               l'ancienne adresse (alcdn.msauth.net) repond 404 depuis que
+               Microsoft a retire ce CDN (mesure le 09/12/2026). Meme
+               version, meme fichier (376 006 octets). */
+            s.src = 'https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js';
             s.onload = resolve;
             s.onerror = () => reject(new Error('Impossible de charger Microsoft Authentication Library'));
             document.head.appendChild(s);
