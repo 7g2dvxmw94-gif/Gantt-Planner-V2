@@ -14,8 +14,8 @@
  *   - customer.subscription.deleted
  *   - invoice.payment_failed
  */
-import Stripe from 'https://esm.sh/stripe@14?target=deno';
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2?target=deno';
+import Stripe from 'https://esm.sh/stripe@14.25.0?target=deno';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.120.0?target=deno';
 
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') ?? '', {
     apiVersion: '2024-04-10',
