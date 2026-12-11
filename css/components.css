@@ -3114,3 +3114,9 @@ thead .table-bl-col--header {
     margin: 0 0 var(--space-4);
     color: var(--text-secondary);
 }
+
+/* Entree du journal du projet : survol en CSS, et non par onmouseover en
+   ligne, que la CSP de index.html refuse. */
+.historique-entree:hover {
+    background: var(--bg-muted);
+}
