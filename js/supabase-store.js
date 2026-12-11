@@ -6,7 +6,7 @@
 
 import { supabase } from './supabase-client.js';
 import { auth } from './auth.js';
-import { contrainteDe, datesReellesDe, calendrierNormalise } from './utils.js';
+import { contrainteDe, datesReellesDe, calendrierNormalise, responsableDe } from './utils.js';
 
 /* ---- Mappers Store → Supabase (camelCase → snake_case) ---- */
 
@@ -58,6 +58,7 @@ function taskToRow(t) {
         constraint_date:      contrainte ? contrainte.date : null,
         actual_start:         reel.debut,   // migration 030
         actual_finish:        reel.fin,
+        responsable:          responsableDe(t),   // migration 038 (OBS)
         // Permit fields
         /* CORRECTIF : n° de dossier, commune et service instructeur sont
            lus sous les noms qu'emploient la fiche (task-modal.js,
@@ -150,6 +151,7 @@ function rowToTask(row) {
         constraintDate: row.constraint_date || null,
         actualStart:  row.actual_start  || null,   // migration 030
         actualFinish: row.actual_finish || null,
+        responsable:  row.responsable   || null,   // migration 038 (OBS)
         assignees:    [],   // rechargé séparément via task_assignees
         assignee:     null,
         // Permit fields

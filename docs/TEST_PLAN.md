@@ -547,6 +547,7 @@ A : lun 08 → ven 12/06/2026 ; B : lun 15 → ven 19/06/2026 ; aucun lien (date
 | 5 | Import | Importer le fichier | Projet restauré identique | |
 | 6 | Contrainte de date | Importer un JSON dont une tâche porte « Doit finir le » 12/06/2026 (`MFO`), et d'autres une contrainte illisible (type inconnu, 30 février, date au format JJ/MM/AAAA) ; recharger ; réexporter | L'export porte toujours la contrainte. Les contraintes illisibles sont écartées (`null`), et leurs tâches sont là, à leurs dates | |
 | 7 | Dates réelles | Importer un JSON dont les tâches portent un Début réel et une Fin réelle (dont une fin seule, une fin avant le début, une date inexistante), puis recharger | Les dates réelles sont relues ; une fin seule prend le début prévu ; une fin avant le début et une date inexistante sont écartées, sans perdre la tâche (`dates-reelles-persistance.spec.js`) | |
+| 8 | Responsable (OBS) | Importer un JSON dont les tâches portent un responsable (une phase, un enfant sans responsable, un nom à espaces, un nom vide, un nombre) ; dupliquer une tâche, puis le projet ; recharger | Chaque responsable est relu de la base, rangé (espaces en trop retirés) ; un nom vide ou qui n'est pas du texte devient `null` ; l'enfant sans responsable n'hérite pas de sa phase ; la copie de la tâche et celle du projet gardent le leur (`obs-responsable-persistance.spec.js`) | |
 ---
 
 ### G2. Export CSV
