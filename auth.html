@@ -1,119 +1,219 @@
 <!DOCTYPE html>
-<html lang="fr" data-theme="light">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
     <title>Gantly — Connexion</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
+        /* Design n°2 (« Light Modern ») choisi par l'utilisateur le
+           11/12/2026, adapté à Gantly : carte centrée, badge cadenas, bouton
+           en dégradé indigo-violet, vague décorative. La page suit le thème
+           du SYSTÈME (prefers-color-scheme).
+
+           CONTRASTES MESURÉS (WCAG AA, 4,5:1 pour le texte courant) :
+           blanc sur #4F46E5 : 6,29 ; blanc sur #7C3AED : 5,70 ; lien
+           #4F46E5 sur blanc : 6,29. L'ancien #6366F1 donnait 4,47 au bouton
+           comme aux liens. Le bouton garde un background-color plein
+           (#4F46E5, le bout le plus contraint du dégradé) : c'est sur lui
+           que la mesure se fait (e2e/tests/connexion-design.spec.js). */
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
         :root {
-            --color-primary:       #6366F1;
-            --color-primary-hover: #4F46E5;
-            --color-accent:        #EC4899;
-            --bg-base:     #FFFFFF;
-            --bg-subtle:   #F8F9FA;
-            --bg-muted:    #F3F4F6;
-            --text-primary:   #1F2937;
-            --text-secondary: #6B7280;
-            --text-muted:     #9CA3AF;
-            --border:  #E5E7EB;
-            --radius:  0.5rem;
-            --radius-lg: 0.75rem;
+            color-scheme: light dark;
             --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            --radius: 0.75rem;
+            --radius-card: 1.25rem;
+
+            --page-bg: linear-gradient(160deg, #EEF2FF 0%, #F5F3FF 50%, #FDF2F8 100%);
+            --card-bg: #FFFFFF;
+            --card-border: #E5E7EB;
+            --card-shadow: 0 24px 60px -28px rgba(79, 70, 229, 0.35), 0 2px 8px rgba(17, 24, 39, 0.05);
+            --text-primary: #1F2937;
+            --text-secondary: #4B5563;
+            --label: #374151;
+            --link: #4F46E5;
+            --input-bg: #F9FAFB;
+            --input-border: #D1D5DB;
+            --input-text: #111827;
+            --placeholder: #6B7280;
+            --icon: #6B7280;
+            --focus-ring: rgba(99, 102, 241, 0.35);
+            --btn-from: #4F46E5;
+            --btn-to: #7C3AED;
+            --logo-filter: none;
+            --vague-opacite: 0.55;
+
+            --alert-error-bg: #FEF2F2; --alert-error-fg: #B91C1C; --alert-error-bd: #FECACA;
+            --alert-success-bg: #F0FDF4; --alert-success-fg: #15803D; --alert-success-bd: #BBF7D0;
+            --alert-info-bg: #EFF6FF; --alert-info-fg: #1D4ED8; --alert-info-bd: #BFDBFE;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --page-bg: radial-gradient(1100px 600px at 50% -10%, #312E81 0%, rgba(49, 46, 129, 0) 60%), linear-gradient(180deg, #0B1020 0%, #111827 100%);
+                --card-bg: #1A1838;
+                --card-border: rgba(165, 180, 252, 0.18);
+                --card-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.02);
+                --text-primary: #F3F4F6;
+                --text-secondary: #C7D2FE;
+                --label: #E0E7FF;
+                --link: #A5B4FC;
+                --input-bg: rgba(255, 255, 255, 0.06);
+                --input-border: rgba(255, 255, 255, 0.16);
+                --input-text: #F9FAFB;
+                --placeholder: #A5B4FC;
+                --icon: #A5B4FC;
+                --focus-ring: rgba(165, 180, 252, 0.45);
+                --logo-filter: brightness(1.35) saturate(1.1);
+                --vague-opacite: 0.8;
+
+                --alert-error-bg: rgba(239, 68, 68, 0.12); --alert-error-fg: #FCA5A5; --alert-error-bd: rgba(248, 113, 113, 0.35);
+                --alert-success-bg: rgba(34, 197, 94, 0.12); --alert-success-fg: #86EFAC; --alert-success-bd: rgba(74, 222, 128, 0.35);
+                --alert-info-bg: rgba(59, 130, 246, 0.14); --alert-info-fg: #BFDBFE; --alert-info-bd: rgba(96, 165, 250, 0.35);
+            }
         }
 
         body {
             font-family: var(--font);
-            background: linear-gradient(135deg, #F0F4FF 0%, #FFF5F8 100%);
+            background: var(--page-bg);
+            background-attachment: fixed;
             min-height: 100vh;
             display: flex;
             flex-direction: column;
+            color: var(--text-primary);
         }
 
         .header {
-            padding: 1.25rem 2rem 1.25rem 0.5rem;
             display: flex;
-            align-items: center;
-            gap: 0.5rem;
+            justify-content: center;
+            padding: 2.25rem 1rem 0;
         }
         .logo {
-            display: flex; align-items: center; gap: 0.5rem;
-            font-weight: 700; font-size: 1.1rem; color: var(--color-primary);
-            text-decoration: none;
-        }
-        .logo-icon {
-            width: 32px; height: 32px;
-            background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
-            border-radius: var(--radius);
-            display: flex; align-items: center; justify-content: center;
-            color: white; font-size: 0.8rem; font-weight: 700;
+            display: block;
+            width: 220px;
+            height: 48px;
+            background: url('assets/Logo%20Gantly.png') center/contain no-repeat;
+            filter: var(--logo-filter);
         }
 
         .main {
             flex: 1;
             display: flex;
-            align-items: center;
+            align-items: flex-start;
             justify-content: center;
-            padding: 2rem 1rem;
+            padding: 1.5rem 1rem 3rem;
         }
 
         .card {
-            background: var(--bg-base);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-lg);
-            padding: 2.25rem;
+            position: relative;
+            overflow: hidden;
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-card);
+            padding: 2.25rem 2.25rem 5.75rem;
             width: 100%;
             max-width: 420px;
-            box-shadow: 0 4px 24px rgba(99, 102, 241, 0.08);
+            box-shadow: var(--card-shadow);
+        }
+        /* Le contenu passe au-dessus de la vague décorative. */
+        .card > *:not(.card-vague) { position: relative; z-index: 1; }
+
+        .card-badge {
+            width: 64px; height: 64px;
+            margin: 0 auto 1.25rem;
+            border-radius: 18px;
+            display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, #6366F1 0%, #A855F7 100%);
+            box-shadow: 0 12px 28px -10px rgba(124, 58, 237, 0.65);
+        }
+
+        .card-vague {
+            position: absolute;
+            left: 0; right: 0; bottom: 0;
+            width: 100%; height: 92px;
+            opacity: var(--vague-opacite);
+            pointer-events: none;
         }
 
         .card-title {
-            font-size: 1.6rem;
+            font-size: 1.55rem;
             font-weight: 700;
-            margin-bottom: 0.25rem;
+            letter-spacing: -0.01em;
+            margin-bottom: 0.3rem;
             color: var(--text-primary);
+            text-align: center;
         }
         .card-subtitle {
-            font-size: 0.9rem;
+            font-size: 0.92rem;
             color: var(--text-secondary);
-            margin-bottom: 1.75rem;
+            margin-bottom: 1.6rem;
+            text-align: center;
         }
 
         .form-group { margin-bottom: 1rem; }
         .form-group label {
             display: block;
             margin-bottom: 0.4rem;
-            font-size: 0.875rem;
+            font-size: 0.85rem;
             font-weight: 600;
-            color: var(--text-primary);
+            color: var(--label);
         }
-        .form-group input {
+
+        /* Champ : icône à gauche, œil à droite pour les mots de passe. */
+        .champ { position: relative; }
+        .champ-icone {
+            position: absolute;
+            left: 0.85rem; top: 50%;
+            transform: translateY(-50%);
+            color: var(--icon);
+            pointer-events: none;
+        }
+        .champ input {
             width: 100%;
-            padding: 0.65rem 0.875rem;
-            border: 1px solid var(--border);
+            height: 2.85rem;
+            padding: 0 0.95rem 0 2.6rem;
+            border: 1px solid var(--input-border);
             border-radius: var(--radius);
             font-size: 0.95rem;
             font-family: var(--font);
-            color: var(--text-primary);
-            background: var(--bg-base);
+            color: var(--input-text);
+            background: var(--input-bg);
             transition: border-color 0.2s, box-shadow 0.2s;
         }
-        .form-group input:focus {
+        .champ input::placeholder { color: var(--placeholder); opacity: 1; }
+        .champ input:focus {
             outline: none;
-            border-color: var(--color-primary);
-            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+            border-color: var(--link);
+            box-shadow: 0 0 0 3px var(--focus-ring);
         }
+        .champ.avec-oeil input { padding-right: 2.9rem; }
+
+        .oeil {
+            position: absolute;
+            right: 0.35rem; top: 50%;
+            transform: translateY(-50%);
+            width: 2.3rem; height: 2.3rem;
+            border: none; border-radius: 0.55rem;
+            background: transparent;
+            color: var(--icon);
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .oeil:hover { color: var(--link); }
+        .oeil .barre { display: none; }
+        .oeil[aria-pressed="true"] .barre { display: inline; }
 
         .forgot-link {
             display: block;
-            text-align: right;
-            font-size: 0.8rem;
-            color: var(--color-primary);
+            margin: 0.45rem 0 0 auto;
+            font-size: 0.82rem;
+            font-weight: 500;
+            font-family: var(--font);
+            color: var(--link);
             cursor: pointer;
-            margin-top: 0.3rem;
             background: none; border: none;
         }
         .forgot-link:hover { text-decoration: underline; }
@@ -121,29 +221,40 @@
         .btn {
             display: flex; align-items: center; justify-content: center; gap: 10px;
             width: 100%;
-            padding: 0.7rem 1rem;
+            height: 2.95rem;
+            padding: 0 1rem;
             border: none; border-radius: var(--radius);
             font-family: var(--font);
-            font-size: 0.95rem; font-weight: 600;
+            font-size: 0.98rem; font-weight: 600;
             cursor: pointer;
-            transition: all 0.2s;
+            transition: filter 0.2s, box-shadow 0.2s, transform 0.05s;
         }
         .btn-primary {
-            background: var(--color-primary); color: white;
-            margin-top: 0.5rem;
+            background-color: var(--btn-from);
+            background-image: linear-gradient(90deg, var(--btn-from) 0%, var(--btn-to) 100%);
+            color: #FFFFFF;
+            margin-top: 0.6rem;
+            box-shadow: 0 12px 26px -12px rgba(124, 58, 237, 0.7);
         }
-        .btn-primary:hover:not(:disabled) { background: var(--color-primary-hover); }
-        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+        .btn-primary:active:not(:disabled) { transform: translateY(1px); }
+        .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+
+        .btn:focus-visible, .oeil:focus-visible, .forgot-link:focus-visible, .card-footer button:focus-visible {
+            outline: 2px solid var(--link);
+            outline-offset: 2px;
+        }
 
         .card-footer {
             text-align: center;
             margin-top: 1.25rem;
-            font-size: 0.875rem;
+            font-size: 0.88rem;
             color: var(--text-secondary);
         }
         .card-footer button {
             background: none; border: none;
-            color: var(--color-primary); font-weight: 600;
+            color: var(--link); font-weight: 600;
+            font-family: var(--font);
             cursor: pointer; font-size: inherit;
         }
         .card-footer button:hover { text-decoration: underline; }
@@ -155,14 +266,14 @@
             font-size: 0.875rem;
             display: none;
         }
-        .alert.error   { background: #FEF2F2; color: #DC2626; border: 1px solid #FECACA; }
-        .alert.success { background: #F0FDF4; color: #16A34A; border: 1px solid #BBF7D0; }
-        .alert.info    { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
+        .alert.error   { background: var(--alert-error-bg);   color: var(--alert-error-fg);   border: 1px solid var(--alert-error-bd); }
+        .alert.success { background: var(--alert-success-bg); color: var(--alert-success-fg); border: 1px solid var(--alert-success-bd); }
+        .alert.info    { background: var(--alert-info-bg);    color: var(--alert-info-fg);    border: 1px solid var(--alert-info-bd); }
         .alert.show    { display: block; }
 
         .spinner {
             width: 16px; height: 16px;
-            border: 2px solid rgba(255,255,255,0.4);
+            border: 2px solid rgba(255, 255, 255, 0.4);
             border-top-color: white;
             border-radius: 50%;
             animation: spin 0.7s linear infinite;
@@ -175,39 +286,58 @@
         .confirm-panel {
             text-align: center;
             display: none;
-            padding: 1rem 0;
+            padding: 0.5rem 0;
         }
         .confirm-panel.show { display: block; }
         .confirm-icon { font-size: 3rem; margin-bottom: 1rem; }
-        .confirm-panel h2 { margin-bottom: 0.5rem; }
+        .confirm-panel h2 { margin-bottom: 0.5rem; color: var(--text-primary); }
         .confirm-panel p { color: var(--text-secondary); font-size: 0.9rem; }
+
+        @media (max-width: 480px) {
+            .card { padding: 1.75rem 1.25rem 5.5rem; border-radius: 1rem; }
+            .header { padding-top: 1.5rem; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .btn, .champ input { transition: none; }
+            .spinner { animation-duration: 1.5s; }
+        }
     </style>
 </head>
 <body>
 
     <header class="header">
-        <div class="logo" style="display:block;width:280px;height:70px;background:url('assets/Logo%20Gantly.png') center/auto 30px no-repeat;">
-        </div>
+        <div class="logo" role="img" aria-label="Gantly"></div>
     </header>
 
     <main class="main">
         <div class="card">
 
+            <div class="card-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8.5 11V7.5a3.5 3.5 0 0 1 7 0V11"/><circle cx="12" cy="16" r="1.3" fill="#FFFFFF" stroke="none"/></svg>
+            </div>
+
             <div class="alert" id="alertBox"></div>
 
             <!-- LOGIN -->
             <div id="viewLogin">
-                <h1 class="card-title">Se connecter</h1>
-                <p class="card-subtitle">Content de vous revoir !</p>
+                <h1 class="card-title">Connectez-vous</h1>
+                <p class="card-subtitle">Accédez à vos plannings.</p>
 
                 <form id="formLogin" novalidate>
                     <div class="form-group">
                         <label for="loginEmail">Email</label>
-                        <input type="email" id="loginEmail" placeholder="vous@exemple.com" required autocomplete="email">
+                        <div class="champ">
+                            <svg class="champ-icone" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                            <input type="email" id="loginEmail" placeholder="vous@exemple.com" required autocomplete="email">
+                        </div>
                     </div>
                     <div class="form-group">
                         <label for="loginPassword">Mot de passe</label>
-                        <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="current-password">
+                        <div class="champ avec-oeil">
+                            <svg class="champ-icone" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                            <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="current-password">
+                            <button type="button" class="oeil" aria-controls="loginPassword" aria-label="Afficher le mot de passe" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="barre" d="M4 4l16 16"/></svg></button>
+                        </div>
                         <button type="button" class="forgot-link" id="btnForgot">Mot de passe oublié ?</button>
                     </div>
                     <button type="submit" class="btn btn-primary" id="btnLogin">
@@ -230,15 +360,25 @@
                 <form id="formRegister" novalidate>
                     <div class="form-group">
                         <label for="registerName">Nom complet</label>
-                        <input type="text" id="registerName" placeholder="Jean Dupont" required autocomplete="name">
+                        <div class="champ">
+                            <svg class="champ-icone" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                            <input type="text" id="registerName" placeholder="Jean Dupont" required autocomplete="name">
+                        </div>
                     </div>
                     <div class="form-group">
                         <label for="registerEmail">Email</label>
-                        <input type="email" id="registerEmail" placeholder="vous@exemple.com" required autocomplete="email">
+                        <div class="champ">
+                            <svg class="champ-icone" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                            <input type="email" id="registerEmail" placeholder="vous@exemple.com" required autocomplete="email">
+                        </div>
                     </div>
                     <div class="form-group">
                         <label for="registerPassword">Mot de passe</label>
-                        <input type="password" id="registerPassword" placeholder="8 caractères minimum" required autocomplete="new-password" minlength="8">
+                        <div class="champ avec-oeil">
+                            <svg class="champ-icone" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                            <input type="password" id="registerPassword" placeholder="8 caractères minimum" required autocomplete="new-password" minlength="8">
+                            <button type="button" class="oeil" aria-controls="registerPassword" aria-label="Afficher le mot de passe" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="barre" d="M4 4l16 16"/></svg></button>
+                        </div>
                     </div>
                     <button type="submit" class="btn btn-primary" id="btnRegister">
                         <span class="spinner"></span>
@@ -259,7 +399,10 @@
                 <form id="formReset" novalidate>
                     <div class="form-group">
                         <label for="resetEmail">Email</label>
-                        <input type="email" id="resetEmail" placeholder="vous@exemple.com" required>
+                        <div class="champ">
+                            <svg class="champ-icone" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                            <input type="email" id="resetEmail" placeholder="vous@exemple.com" required>
+                        </div>
                     </div>
                     <button type="submit" class="btn btn-primary" id="btnReset">
                         <span class="spinner"></span>
@@ -278,11 +421,19 @@
                 <form id="formNewPassword" novalidate>
                     <div class="form-group">
                         <label for="newPassword">Nouveau mot de passe</label>
-                        <input type="password" id="newPassword" autocomplete="new-password" minlength="8" required>
+                        <div class="champ avec-oeil">
+                            <svg class="champ-icone" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                            <input type="password" id="newPassword" autocomplete="new-password" minlength="8" required>
+                            <button type="button" class="oeil" aria-controls="newPassword" aria-label="Afficher le mot de passe" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="barre" d="M4 4l16 16"/></svg></button>
+                        </div>
                     </div>
                     <div class="form-group">
                         <label for="newPasswordConfirm">Confirmez le mot de passe</label>
-                        <input type="password" id="newPasswordConfirm" autocomplete="new-password" minlength="8" required>
+                        <div class="champ avec-oeil">
+                            <svg class="champ-icone" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                            <input type="password" id="newPasswordConfirm" autocomplete="new-password" minlength="8" required>
+                            <button type="button" class="oeil" aria-controls="newPasswordConfirm" aria-label="Afficher le mot de passe" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="barre" d="M4 4l16 16"/></svg></button>
+                        </div>
                     </div>
                     <button type="submit" class="btn btn-primary" id="btnNewPassword">
                         <span class="spinner"></span>
@@ -303,6 +454,21 @@
                     </div>
                 </div>
             </div>
+
+            <svg class="card-vague" viewBox="0 0 420 92" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                <defs>
+                    <linearGradient id="vagueA" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0" stop-color="#6366F1" stop-opacity="0.45"/>
+                        <stop offset="1" stop-color="#A855F7" stop-opacity="0.45"/>
+                    </linearGradient>
+                    <linearGradient id="vagueB" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0" stop-color="#A855F7" stop-opacity="0.3"/>
+                        <stop offset="1" stop-color="#6366F1" stop-opacity="0.3"/>
+                    </linearGradient>
+                </defs>
+                <path d="M0 60 C 70 22, 150 18, 215 46 S 345 84, 420 58 L 420 92 L 0 92 Z" fill="url(#vagueA)"/>
+                <path d="M0 76 C 95 50, 190 88, 290 66 S 392 60, 420 72 L 420 92 L 0 92 Z" fill="url(#vagueB)"/>
+            </svg>
 
         </div>
     </main>
@@ -463,6 +629,18 @@
                 showView('viewConfirm');
             } catch (err) { showAlert(err.message); }
             finally { setLoading('btnReset', false); }
+        });
+
+        /* Œil des mots de passe : affiche ou masque la saisie. Le nom
+           accessible reste « Afficher le mot de passe » ; l'état passe par
+           aria-pressed (bouton bascule). */
+        document.querySelectorAll('.oeil').forEach((bouton) => {
+            bouton.addEventListener('click', () => {
+                const champ = $(bouton.getAttribute('aria-controls'));
+                const afficher = champ.type === 'password';
+                champ.type = afficher ? 'text' : 'password';
+                bouton.setAttribute('aria-pressed', String(afficher));
+            });
         });
     </script>
 </body>
