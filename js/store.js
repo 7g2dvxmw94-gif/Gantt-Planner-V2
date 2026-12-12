@@ -1227,10 +1227,17 @@ class Store {
     }
 
     /** Sérialise les synchronisations de restauration : chacune attend la
-     *  précédente. Une erreur ne doit pas rompre la file, d'où le .catch. */
+     *  précédente, et d'abord les écritures déjà parties. L'état SORTANT
+     *  (`avant`) n'est celui de la base qu'une fois ces écritures réglées :
+     *  « Supprimer » rend la main avant la fin du DELETE, et une suppression
+     *  encore en vol, arrivée APRÈS la réécriture de l'annulation, effacerait
+     *  en base la tâche que l'écran vient de rendre
+     *  (annulation-suppression-en-vol.spec.js). Une erreur ne doit pas rompre
+     *  la file, d'où le .catch. */
     _enfilerRestauration(avant, apres) {
         this._fileRestauration = this._fileRestauration
             .catch(() => {})
+            .then(() => attendreToutesEcritures())
             .then(() => this._synchroniserRestauration(avant, apres));
         return this._fileRestauration;
     }

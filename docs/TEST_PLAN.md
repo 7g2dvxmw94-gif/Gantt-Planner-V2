@@ -697,6 +697,7 @@ A, B « Jean Dupont » ; C « jean dupont » ; D « Élodie Martin » ; E sans r
 | Raccourci | Action | Résultat attendu | ✓/✗ |
 |-----------|--------|------------------|-----|
 | Ctrl+Z | Annuler | Dernière action annulée | |
+| Ctrl+Z | Annuler une suppression dont l'écriture est encore en vol (réseau lent) | La tâche revient à l'écran ET reste en base : l'annulation attend la fin du DELETE avant de réécrire (`annulation-suppression-en-vol.spec.js`) | |
 | Ctrl+Y | Rétablir | Action rétablie | |
 | Ctrl+F | Rechercher | Barre de recherche ouverte | |
 | Ctrl+D | Thème | Mode sombre/clair basculé | |
