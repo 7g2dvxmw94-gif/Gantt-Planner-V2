@@ -10,7 +10,8 @@ import { $, $$, createElement, formatDateISO, formatDateDisplay, addDays,
          parseISO, addWorkingDays, workingDaysBetween, isWorkingDay,
          CONTRAINTES, contrainteDe, liensNonTenus, dateEffectiveContrainte, contrainteApresDeplacement,
          formatDateJour, datesReellesDe, ecartJoursOuvres,
-         TASK_COLORS, getCurrencySymbol, syncLog, normaliserRecherche} from './utils.js';
+         TASK_COLORS, getCurrencySymbol, syncLog, normaliserRecherche,
+         responsableDe, cleResponsable } from './utils.js';
 
 /* Les onglets de la fiche, dans l'ordre, et ceux de chaque type. Une
    phase n'a ni dates propres, ni avancement saisi, ni liens, ni
@@ -184,6 +185,23 @@ class TaskModal {
         this._descInput.rows = 10;
         P.notes.appendChild(descGroup);
         P.general.appendChild(nameParentRow);
+
+        /* Responsable (OBS) : un nom en saisie libre, pour toute tache,
+           phase comprise, sans heritage. La liste propose les noms deja
+           saisis dans le projet (_remplirNomsResponsables) : sans elle,
+           « jean dupont » et « Jean Dupont » feraient deux boites dans
+           l'organigramme OBS. */
+        const responsableGroup = createElement('div', { className: 'form-group' });
+        responsableGroup.appendChild(createElement('label', { className: 'form-label', for: 'taskResponsable' }, t('task.responsable')));
+        this._responsableInput = createElement('input', {
+            className: 'input', type: 'text', id: 'taskResponsable',
+            list: 'taskResponsableNoms', autocomplete: 'off',
+            placeholder: t('task.responsable.placeholder'),
+        });
+        this._responsableNoms = createElement('datalist', { id: 'taskResponsableNoms' });
+        responsableGroup.appendChild(this._responsableInput);
+        responsableGroup.appendChild(this._responsableNoms);
+        P.general.appendChild(responsableGroup);
 
         // Dates + Duration row (3 columns)
         this._datesRow = createElement('div', { className: 'form-row form-row-3' });
@@ -551,6 +569,32 @@ class TaskModal {
         document.body.appendChild(this._overlay);
     }
 
+    /** Les noms de responsable deja saisis dans le projet actif, proposes
+     *  par la liste du champ « Responsable » : chaque nom une fois. Deux
+     *  graphies de meme cle (cleResponsable : majuscules, accents, espaces)
+     *  sont un meme nom, propose sous sa graphie la plus frequente ; a
+     *  egalite, celle de la tache la plus haute dans le planning
+     *  (getTasks suit l'ordre du planning, et seule une graphie STRICTEMENT
+     *  plus frequente remplace la premiere vue). Noms tries. */
+    _remplirNomsResponsables() {
+        const parCle = new Map();
+        store.getTasks().forEach(tache => {
+            const nom = responsableDe(tache);
+            if (!nom) return;
+            const cle = cleResponsable(nom);
+            if (!parCle.has(cle)) parCle.set(cle, new Map());
+            const graphies = parCle.get(cle);
+            graphies.set(nom, (graphies.get(nom) || 0) + 1);
+        });
+        const noms = [...parCle.values()].map(graphies => {
+            let retenue = null;
+            let compte = 0;
+            graphies.forEach((n, nom) => { if (n > compte) { retenue = nom; compte = n; } });
+            return retenue;
+        }).sort((a, b) => a.localeCompare(b, 'fr'));
+        this._responsableNoms.replaceChildren(...noms.map(nom => createElement('option', { value: nom })));
+    }
+
     _createField(label, type, id, placeholder) {
         const group = createElement('div', { className: 'form-group' });
         group.appendChild(createElement('label', { className: 'form-label', for: id }, label));
@@ -804,6 +848,8 @@ class TaskModal {
         const today = new Date();
         this._taskName.value = '';
         this._descInput.value = '';
+        this._responsableInput.value = '';
+        this._remplirNomsResponsables();
         this._taskStart.value = formatDateISO(today);
         this._taskEnd.value = formatDateISO(addDays(today, 7));
         this._taskEnd.disabled = false;
@@ -870,6 +916,10 @@ class TaskModal {
         // Fill fields
         this._taskName.value = task.name;
         this._descInput.value = task.description || '';
+        /* Le nom range, comme il sera ecrit : un import pas encore
+           recharge peut garder en memoire des espaces en trop. */
+        this._responsableInput.value = responsableDe(task) || '';
+        this._remplirNomsResponsables();
         this._taskStart.value = task.startDate;
         this._taskEnd.value = task.endDate;
         this._taskEnd.disabled = task.isMilestone;
@@ -1910,6 +1960,9 @@ class TaskModal {
                placer la tache, sans instantane. */
             constraintType: contrainte.type,
             constraintDate: contrainte.date,
+            /* Range comme en base (O0) ; un champ vide retire le
+               responsable (null). */
+            responsable: responsableDe({ responsable: this._responsableInput.value }),
         };
 
         /* Dates reelles, normalisees par la regle unique (datesReellesDe).

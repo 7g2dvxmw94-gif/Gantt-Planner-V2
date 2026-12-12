@@ -899,6 +899,21 @@ export function responsableDe(tache) {
 }
 
 /**
+ * La cle de regroupement d'un nom de responsable : deux graphies qui ne
+ * different que par les majuscules, les accents ou les espaces sont un
+ * meme nom (« jean  dupont » et « Jean Dupont » ; « Elodie » et
+ * « Élodie »). null sans nom. Le nom range (responsableDe), puis la forme
+ * de recherche (normaliserRecherche) : la meme regle que la recherche de
+ * taches, pas une seconde. Lue par les propositions de la fiche
+ * (task-modal.js) et, plus tard, par le regroupement de l'organigramme
+ * OBS.
+ */
+export function cleResponsable(nom) {
+    const range = responsableDe({ responsable: nom });
+    return range ? normaliserRecherche(range) : null;
+}
+
+/**
  * Ce qu'exige UN lien de son successeur : la borne visee (debut ou fin)
  * et la date au plus tot de cette borne, en JOURS OUVRES. `date` est une
  * Date LOCALE.

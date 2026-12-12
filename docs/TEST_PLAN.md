@@ -338,6 +338,16 @@ A : lun 08 → ven 12/06/2026 ; B : lun 15 → ven 19/06/2026 ; aucun lien (date
 | 12 | Import MS Project | Importer un XML : A réel 08 → 10/06, B commencée le 11, C sans réel, D <ActualFinish> 17/06 seul, F <ActualStart> illisible ; recharger | A, B, C relues telles quelles ; D commencée le 16 (son début prévu) ; F sans réel, mais présente ; relues après rechargement (`dates-reelles-import-xml.spec.js`) | |
 | 13 | Export CSV | A réel 08 → 10/06, B commencée le 11, C sans réel, E Fin réelle 17/06 seule ; exporter en CSV | Colonnes « Début réel » et « Fin réelle » après « Date de contrainte », JJ/MM/AAAA, vides sans date ; E commencée le 16/06 (`dates-reelles-csv.spec.js`) | |
 | 14 | Gantt | W non commencée, S commencée le 08/06, F finie le 10/06, E Fin réelle 17/06 seule ; survoler chaque barre | Barre « commencee » (et « finie ») ; nom accessible « commencée le … » / « finie le … » ; infobulle « Réel : début → fin », « — » si non finie ; E réel 15 → 17/06 (`dates-reelles-gantt.spec.js`) | |
+
+### B13. Saisir le responsable dans la fiche (OBS)
+A, B « Jean Dupont » ; C « jean dupont » ; D « Élodie Martin » ; E sans responsable (`obs-responsable-fiche.spec.js`).
+
+| # | Étape | Action | Résultat attendu | ✓/✗ |
+|---|-------|--------|------------------|-----|
+| 1 | Champ | Ouvrir la fiche d'une nouvelle tâche | Champ « Responsable » dans l'onglet Général | |
+| 2 | Propositions | Ouvrir la liste du champ | « Élodie Martin », « Jean Dupont » : chaque nom une fois, sous sa graphie la plus fréquente (à égalité, celle de la tâche la plus haute), triés | |
+| 3 | Création | Créer F avec « ␣␣Paul␣␣␣Durand␣ » | F a pour responsable « Paul Durand » | |
+| 4 | Effacer | Rouvrir D, vider le champ, enregistrer, recharger | La fiche de D montrait « Élodie Martin » ; D n'a plus de responsable, relu après rechargement | |
 ---
 
 ## C. Vues du Projet
