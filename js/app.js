@@ -11,7 +11,7 @@ import { ganttRenderer, VIRTUAL_THRESHOLD } from './gantt-renderer.js';
 import { taskModal } from './task-modal.js';
 import { ganttInteractions } from './gantt-interactions.js';
 import { $, $$, debounce, formatDateISO, formatDateDisplay, ecartJoursOuvres, addDays, daysBetween, formatCurrency, formatRate, getCurrencySymbol, getCurrencyConfig, escapeHtml, syncLog, parseISO, isWorkingDay,
-         createElement, formatDateChiffres, libelleContrainte, contrainteDe, datesReellesDe } from './utils.js';
+         createElement, formatDateChiffres, libelleContrainte, contrainteDe, datesReellesDe, responsableDe } from './utils.js';
 import { onboarding } from './onboarding.js';
 import { cloudBackup } from './cloud-backup.js';
 import { oneDriveBackup } from './onedrive-backup.js';
@@ -788,6 +788,16 @@ class App {
                     if (!da || !db) return (da ? -1 : 0) + (db ? 1 : 0);
                     return (da < db ? -1 : da > db ? 1 : 0) * dir;
                 }
+                /* Responsable (OBS) : le nom range, en ordre alphabetique
+                   francais par la collation commune ci-dessous. Une tache
+                   SANS responsable vient apres les autres, dans les deux
+                   sens, comme une tache sans date reelle. */
+                case 'responsable': {
+                    const ra = responsableDe(a);
+                    const rb = responsableDe(b);
+                    if (!ra || !rb) return (ra ? -1 : 0) + (rb ? 1 : 0);
+                    va = ra.toLowerCase(); vb = rb.toLowerCase(); break;
+                }
                 case 'status': va = a.status; vb = b.status; break;
                 case 'priority': {
                     const po = { high: 0, medium: 1, low: 2 };
@@ -937,6 +947,7 @@ class App {
                 { key: '_blStartVariance', label: t('board.blStartVariance'), baseline: true, tooltip: t('baseline.startVarianceTooltip', { name: activeBaseline.name }) },
                 { key: '_blVariance', label: t('board.blVariance'), baseline: true, tooltip: t('baseline.varianceTooltip', { name: activeBaseline.name }) },
             ] : []),
+            { key: 'responsable', label: t('board.responsable') },
             { key: 'assignees', label: t('board.assignees') },
             { key: 'status', label: t('board.status') },
             { key: 'priority', label: t('board.priority') },
@@ -1118,6 +1129,15 @@ class App {
                 row.appendChild(celluleEcart(task.startDate, blTask?.startDate));
                 row.appendChild(celluleEcart(task.endDate, blTask?.endDate));
             }
+
+            /* Responsable (OBS), range comme en base (responsableDe) :
+               « — » sans nom. textContent : le nom saisi n'est jamais lu
+               comme du HTML. */
+            const tdResponsable = document.createElement('td');
+            const responsable = responsableDe(task);
+            tdResponsable.textContent = responsable || '—';
+            if (!responsable) tdResponsable.style.color = 'var(--text-muted)';
+            row.appendChild(tdResponsable);
 
             // Assignees
             const tdAssignees = document.createElement('td');
