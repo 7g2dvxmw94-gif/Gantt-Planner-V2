@@ -370,6 +370,7 @@ A : lun 08 → ven 12/06/2026 ; B : lun 15 → ven 19/06/2026 ; aucun lien (date
 | 4 | Sélection | Cocher la case d'une tâche | Tâche sélectionnée | |
 | 5 | Édition | Double-cliquer une cellule | Cellule éditable (si possible) | |
 | 6 | Filtres | Appliquer filtre "En cours" | Seules les tâches en cours | |
+| 7 | Responsable (OBS) | Importer A « Zoé Bernard », B sans responsable, C « ␣␣élodie␣␣␣Martin␣ », D « Jean Dupont » ; vue Tableau ; trier par « Responsable » deux fois | Colonne « Responsable » juste avant « Assigné(s) » : « Zoé Bernard », « — », « élodie Martin », « Jean Dupont » ; tri : C, D, A puis B ; inversé : A, D, C puis B, la tâche sans responsable toujours après (`obs-responsable-tableau.spec.js`) | |
 
 ---
 
