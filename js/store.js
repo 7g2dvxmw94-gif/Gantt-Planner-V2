@@ -11,7 +11,7 @@ import { generateId, daysBetween, addDays, addYears, addMonths, formatDateISO,
          normaliserRecherche, typeContrainteDepuisTexte, calendrierNormalise } from './utils.js';
 import { supabaseStore, suivreEcriture, nombreEcrituresEnCours, nombreEcrituresNonEnregistrees, attendreToutesEcritures } from './supabase-store.js';
 import { auth } from './auth.js';
-import { numeroterWbs, lireCodeWbs, reconstruireWbsDepuisCodes } from './wbs.js';
+import { numeroterWbs, lireCodeWbs, reconstruireWbsDepuisCodes, comparerCodesWbs } from './wbs.js';
 
 const STORAGE_KEY = 'gantt-planner-pro';
 
@@ -1979,6 +1979,16 @@ class Store {
      *  stocké en base. → { codes: Map<id, code>, noeuds } (js/wbs.js). */
     getWbs(projectId = null) {
         return numeroterWbs(this.getTaskTree(projectId));
+    }
+
+    /** Les taches du projet dans l'ordre du PLANNING : celui du Gantt et
+     *  des codes WBS (pre-ordre de getTaskTree), une tache sous sa phase.
+     *  getTasks() suit le champ `order`, qui en differe des qu'un enfant a
+     *  un `order` plus grand qu'une racine qui le suit au Gantt. Une tache
+     *  hors de l'arbre (sans code) vient en dernier. */
+    getTachesOrdrePlanning(projectId = null) {
+        const { codes } = this.getWbs(projectId);
+        return [...this.getTasks(projectId)].sort((a, b) => comparerCodesWbs(codes.get(a.id), codes.get(b.id)));
     }
 
     addTask(task) {

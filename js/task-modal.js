@@ -11,7 +11,7 @@ import { $, $$, createElement, formatDateISO, formatDateDisplay, addDays,
          CONTRAINTES, contrainteDe, liensNonTenus, dateEffectiveContrainte, contrainteApresDeplacement,
          formatDateJour, datesReellesDe, ecartJoursOuvres,
          TASK_COLORS, getCurrencySymbol, syncLog, normaliserRecherche,
-         responsableDe, cleResponsable } from './utils.js';
+         responsableDe, regrouperParResponsable } from './utils.js';
 
 /* Les onglets de la fiche, dans l'ordre, et ceux de chaque type. Une
    phase n'a ni dates propres, ni avancement saisi, ni liens, ni
@@ -570,28 +570,16 @@ class TaskModal {
     }
 
     /** Les noms de responsable deja saisis dans le projet actif, proposes
-     *  par la liste du champ « Responsable » : chaque nom une fois. Deux
-     *  graphies de meme cle (cleResponsable : majuscules, accents, espaces)
-     *  sont un meme nom, propose sous sa graphie la plus frequente ; a
-     *  egalite, celle de la tache la plus haute dans le planning
-     *  (getTasks suit l'ordre du planning, et seule une graphie STRICTEMENT
-     *  plus frequente remplace la premiere vue). Noms tries. */
+     *  par la liste du champ « Responsable » : chaque nom une fois, sous sa
+     *  graphie la plus frequente ; a egalite, celle de la tache la plus
+     *  haute dans le planning. Noms tries. La regle est celle de
+     *  regrouperParResponsable (utils.js), la meme que l'organigramme OBS ;
+     *  les taches lui sont passees dans l'ordre du planning
+     *  (getTachesOrdrePlanning), pas dans celui de getTasks(), qui suit le
+     *  champ `order` et en differe des qu'une tache est rangee sous une
+     *  phase. */
     _remplirNomsResponsables() {
-        const parCle = new Map();
-        store.getTasks().forEach(tache => {
-            const nom = responsableDe(tache);
-            if (!nom) return;
-            const cle = cleResponsable(nom);
-            if (!parCle.has(cle)) parCle.set(cle, new Map());
-            const graphies = parCle.get(cle);
-            graphies.set(nom, (graphies.get(nom) || 0) + 1);
-        });
-        const noms = [...parCle.values()].map(graphies => {
-            let retenue = null;
-            let compte = 0;
-            graphies.forEach((n, nom) => { if (n > compte) { retenue = nom; compte = n; } });
-            return retenue;
-        }).sort((a, b) => a.localeCompare(b, 'fr'));
+        const noms = regrouperParResponsable(store.getTachesOrdrePlanning()).map(groupe => groupe.nom);
         this._responsableNoms.replaceChildren(...noms.map(nom => createElement('option', { value: nom })));
     }
 
