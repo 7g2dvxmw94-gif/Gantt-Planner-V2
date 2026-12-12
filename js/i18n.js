@@ -40,6 +40,7 @@ const I18N = {
         'wbs.label.range': '{code} {nom}, du {debut} au {fin}, {avancement}',
         'wbs.label.milestone': '{code} {nom}, le {date}, {etat}',
         'wbs.label.noDates': '{code} {nom}, sans dates, {avancement}',
+        'wbs.label.owner': '{libelle}, responsable : {responsable}',
 
         // Toolbar
         'toolbar.undo': 'Annuler (Ctrl/⌘+Z)',
@@ -949,6 +950,7 @@ const I18N = {
         'wbs.label.range': '{code} {nom}, from {debut} to {fin}, {avancement}',
         'wbs.label.milestone': '{code} {nom}, on {date}, {etat}',
         'wbs.label.noDates': '{code} {nom}, no dates, {avancement}',
+        'wbs.label.owner': '{libelle}, owner: {responsable}',
 
         // Toolbar
         'toolbar.undo': 'Undo (Ctrl/⌘+Z)',
