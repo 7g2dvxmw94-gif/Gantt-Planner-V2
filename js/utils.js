@@ -881,6 +881,24 @@ export function contrainteDe(tache) {
 }
 
 /**
+ * Le responsable d'une tache (OBS), range : un nom en texte, sans espace en
+ * tete ni en fin, chaque suite d'espaces reduite a une seule (sauts de
+ * ligne, tabulations et autres caracteres de controle comptent pour des
+ * espaces : le caractere nul, que Postgres refuse dans un texte, ferait
+ * perdre la ligne entiere). null s'il n'en reste rien, ou si la valeur
+ * n'est pas du texte.
+ *
+ * Regle unique, lue par taskToRow (supabase-store.js) avant toute
+ * ecriture. Pas d'heritage : une tache sans responsable n'emprunte pas
+ * celui de sa phase (decision du 18/11/2026).
+ */
+export function responsableDe(tache) {
+    const brut = tache?.responsable;
+    if (typeof brut !== 'string') return null;
+    return brut.replace(/[\s\u0000-\u001F\u007F]+/g, ' ').trim() || null;
+}
+
+/**
  * Ce qu'exige UN lien de son successeur : la borne visee (debut ou fin)
  * et la date au plus tot de cette borne, en JOURS OUVRES. `date` est une
  * Date LOCALE.
