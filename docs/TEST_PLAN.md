@@ -426,6 +426,7 @@ A, B « Jean Dupont » ; C « jean dupont » ; D « Élodie Martin » ; E sans r
 | 11 | Repli par défaut | Ouvrir l'onglet sur un projet de plus de 80 tâches, puis à 375 px | Niveaux 1 et 2 seulement | |
 | 12 | Zoom | −, la valeur, + | De 30 à 150 % par pas de 10, bornes tenues ; un clic sur la valeur revient à 100 % ; gardé au rechargement (`wbs-zoom.spec.js`) | |
 | 13 | Hors arborescence | Projet où deux tâches sont parentes l'une de l'autre, une troisième sous l'une d'elles | « 3 tâche(s) hors arborescence », la liste avec « boucle » et « sous-boucle » (`wbs-hors-arborescence.spec.js`) | |
+| 14 | Responsable (OBS) | Phase P « Direction travaux » ⊃ A « Jean Dupont », B sans responsable ; C « ␣␣Marie␣␣␣Martin␣ » ; D « Durand & Fils <SARL> » ; ouvrir l'onglet, puis exporter le PDF avec l'organigramme | Sous le nom de chaque boîte, son responsable rangé, rien pour B ; le nom accessible finit par « , responsable : Jean Dupont » ; la même ligne dans l'organigramme du PDF, le nom à chevrons intact (`obs-responsable-wbs.spec.js`) | |
 
 ---
 

@@ -454,12 +454,16 @@ class App {
             if (task.isMilestone && debut) libelle = t('wbs.label.milestone', { code, nom: task.name, date: debut, etat: etat.toLowerCase() });
             else if (!task.isMilestone && debut && fin) libelle = t('wbs.label.range', { code, nom: task.name, debut, fin, avancement: etat });
             else libelle = t('wbs.label.noDates', { code, nom: task.name, avancement: etat });
+            /* Responsable (OBS), range comme en base ; le nom accessible
+               le dit aussi, la boite n'etant lue que par lui. */
+            const responsable = responsableDe(task);
+            if (responsable) libelle = t('wbs.label.owner', { libelle, responsable });
             const enfants = (task.children || []).filter(e => codes.has(e.id));
             const sousNoeuds = enfants.map((e, i) => noeud(e, niveau + 1, i + 1, enfants.length));
             return {
                 id: task.id, code, nom: task.name, niveau, rang, nbFreres, type,
                 nbDescendants: sousNoeuds.reduce((somme, e) => somme + 1 + e.nbDescendants, 0),
-                couleur: task.color || '', dates, etat, libelle,
+                couleur: task.color || '', dates, etat, libelle, responsable,
                 avancement: task.isMilestone || task.isPermit ? null : Math.max(0, Math.min(100, Math.round(Number(task.progress) || 0))),
                 enfants: sousNoeuds,
             };
@@ -551,6 +555,9 @@ class App {
                     ...(replie ? [createElement('span', { className: 'wbs-masques', title: t('wbs.hidden', { n: n.nbDescendants }) }, `+${n.nbDescendants}`)] : []),
                 ]),
                 createElement('div', { className: 'wbs-nom', title: n.nom }, n.nom),
+                /* Qui en repond, sous ce qu'il faut faire ; rien sans
+                   responsable. */
+                ...(n.responsable ? [createElement('div', { className: 'wbs-responsable', title: n.responsable }, n.responsable)] : []),
                 createElement('div', { className: 'wbs-dates' }, n.dates),
                 createElement('div', { className: 'wbs-etat' }, [
                     ...(n.avancement === null ? [] : [createElement('span', { className: 'wbs-barre', 'aria-hidden': 'true' }, [
@@ -3835,6 +3842,7 @@ thead{display:table-header-group}
             `<div class="wbs-pdf-boite" style="border-left-color:${e(n.couleur || '#64748B')}">` +
             `<div class="wbs-pdf-code">${e(n.code)}</div>` +
             `<div class="wbs-pdf-nom" title="${e(n.nom)}">${e(n.nom)}</div>` +
+            (n.responsable ? `<div class="wbs-pdf-ligne wbs-pdf-responsable">${e(n.responsable)}</div>` : '') +
             `<div class="wbs-pdf-ligne">${e(n.dates)}</div>` +
             `<div class="wbs-pdf-ligne">${e(n.etat)}</div></div>` +
             (n.enfants.length ? `<ul class="wbs-pdf-groupe">${n.enfants.map(boite).join('')}</ul>` : '') +

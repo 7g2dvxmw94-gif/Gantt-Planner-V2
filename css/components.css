@@ -2979,6 +2979,15 @@ thead .table-bl-col--header {
     font-weight: var(--font-weight-semibold);
 }
 
+/* Responsable (OBS) : sous le nom, sur une ligne, coupé comme lui. */
+.wbs-responsable {
+    font-size: var(--font-size-xs);
+    color: var(--text-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .wbs-dates,
 .wbs-etat {
     font-size: var(--font-size-xs);
