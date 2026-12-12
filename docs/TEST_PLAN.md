@@ -587,6 +587,7 @@ A, B « Jean Dupont » ; C « jean dupont » ; D « Élodie Martin » ; E sans r
 | 5 | Qualité | Vérifier la lisibilité | Texte et graphiques clairs | |
 | 6 | Code WBS | Exporter en PDF (tableau) un projet à trois niveaux | Première colonne « WBS » : le code de chaque ligne, phases comprises (`export-pdf-wbs.spec.js`) | |
 | 7 | Organigramme WBS | Cocher « Organigramme WBS » dans le dialogue d'export PDF (décoché par défaut, absent en PowerPoint) | Section .wbs-pdf, boîtes dans l'ordre des codes ; un nom à chevrons arrive intact (`export-pdf-organigramme.spec.js`) | |
+| 8 | Organigramme OBS | Cocher « Organigramme OBS » dans le dialogue d'export PDF (décoché par défaut, absent en PowerPoint) ; phase P « Direction travaux » ⊃ A « Jean Dupont » 40 %, B sans responsable ; C « Durand & Fils <SARL> » 50 % ; D « jean dupont » 80 % | Section .obs-pdf, les boîtes de l'onglet OBS dans le même ordre : Direction travaux (1 tâche : 1), Durand & Fils <SARL> (1 tâche · 50% : 2), Jean Dupont (2 tâches · 60% : 1.1, 3), Sans responsable (1 tâche : 1.2) ; le nom à chevrons intact (`obs-organigramme-pdf.spec.js`) | |
 ---
 
 ### G4. Import XML MS Project
