@@ -3051,6 +3051,42 @@ thead .table-bl-col--header {
     font-size: var(--font-size-sm);
 }
 
+/* Bascule WBS / OBS : le bouton enfoncé est l'organigramme affiché. */
+.wbs-bascule {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.wbs-bascule-btn {
+    padding: 2px var(--space-2);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
+.wbs-bascule-btn[aria-pressed="true"] {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #fff;
+}
+
+/* Organigramme OBS : la boîte d'un responsable, son résumé ; « Sans
+   responsable » en retrait. */
+.obs-groupe {
+    border-left-color: var(--color-primary);
+}
+
+.obs-resume {
+    font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+}
+
+.obs-sans {
+    border-left-color: var(--border-strong);
+    border-style: dashed;
+}
+
 .wbs-boite-tete {
     display: flex;
     justify-content: space-between;

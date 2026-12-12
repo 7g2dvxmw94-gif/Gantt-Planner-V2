@@ -11,7 +11,8 @@ import { ganttRenderer, VIRTUAL_THRESHOLD } from './gantt-renderer.js';
 import { taskModal } from './task-modal.js';
 import { ganttInteractions } from './gantt-interactions.js';
 import { $, $$, debounce, formatDateISO, formatDateDisplay, ecartJoursOuvres, addDays, daysBetween, formatCurrency, formatRate, getCurrencySymbol, getCurrencyConfig, escapeHtml, syncLog, parseISO, isWorkingDay,
-         createElement, formatDateChiffres, libelleContrainte, contrainteDe, datesReellesDe, responsableDe } from './utils.js';
+         createElement, formatDateChiffres, libelleContrainte, contrainteDe, datesReellesDe, responsableDe,
+         regrouperParResponsable, avancementMoyen } from './utils.js';
 import { onboarding } from './onboarding.js';
 import { cloudBackup } from './cloud-backup.js';
 import { oneDriveBackup } from './onedrive-backup.js';
@@ -475,10 +476,52 @@ class App {
         };
     }
 
+    /** Données pures de l'organigramme OBS : une boîte par responsable,
+     *  regroupée et nommée par regrouperParResponsable (la règle des
+     *  propositions de la fiche), triées par nom, « Sans responsable » en
+     *  dernier ; sous chacune, ses tâches, phases comprises, dans l'ordre du
+     *  planning, avec les données de leur boîte WBS. Résumé : « N tâche(s)
+     *  · P% », P l'avancement moyen hors phases (avancementMoyen, la règle
+     *  du projet), omis sans tâche hors phase ; « Sans responsable » : le
+     *  nombre seul (maquette du plan, 18/11/2026). */
+    _obsPresentation(pr = this._wbsPresentation()) {
+        const noeuds = new Map();
+        const parcourir = (ns) => ns.forEach(n => { noeuds.set(n.id, n); parcourir(n.enfants); });
+        parcourir(pr.racines);
+        const taches = store.getTachesOrdrePlanning().filter(x => noeuds.has(x.id));
+        const groupe = (cle, nom, ts, sans) => {
+            const nombre = t(ts.length === 1 ? 'obs.tasks.one' : 'obs.tasks.many', { n: ts.length });
+            const avancement = sans ? null : avancementMoyen(ts);
+            const resume = avancement === null ? nombre : `${nombre} · ${avancement}%`;
+            return {
+                cle, nom, sans, resume,
+                libelle: t('obs.label', { nom, resume }),
+                /* Le responsable est le nom de la boîte : pas de ligne
+                   répétée sous chaque tâche. */
+                taches: ts.map(x => ({ ...noeuds.get(x.id), responsable: null, enfants: [] })),
+            };
+        };
+        const groupes = regrouperParResponsable(taches).map(g => groupe(g.cle, g.nom, g.taches, false));
+        const sans = taches.filter(x => !responsableDe(x));
+        if (sans.length) groupes.push(groupe('', t('obs.none'), sans, true));
+        return { projet: pr.projet, groupes };
+    }
+
+    /** WBS ou OBS : l'organigramme des tâches, ou celui de leurs
+     *  responsables. Choix de la session, comme le repli ; le focus revient
+     *  au bouton enfoncé, que le re-rendu a remplacé. */
+    _wbsBasculer(mode) {
+        if ((this._wbsMode || 'wbs') === mode) return;
+        this._wbsMode = mode;
+        this._renderWbsView();
+        $(`#wbsView .wbs-bascule-btn[data-mode="${mode}"]`)?.focus();
+    }
+
     _renderWbsView() {
         const container = $('#wbsView');
         if (!container) return;
         const pr = this._wbsPresentation();
+        const obs = (this._wbsMode || 'wbs') === 'obs';
         if (container.contains(document.activeElement) && document.activeElement !== container) this._wbsAvaitFocus = true;
         container.innerHTML = '';
         container.className = 'wbs-view';
@@ -504,7 +547,14 @@ class App {
             createElement('button', { type: 'button', className: 'btn btn-secondary wbs-zoom-valeur', title: t('wbs.zoom.reset'), onClick: () => regler(100) }, `${zoom}%`),
             createElement('button', { type: 'button', className: 'btn btn-secondary wbs-zoom-plus', 'aria-label': t('wbs.zoom.in'), title: t('wbs.zoom.in'), onClick: () => regler(this._wbsZoom() + 10) }, '+'),
         ]);
-        container.appendChild(createElement('div', { className: 'wbs-barre-vue' }, [tete, niveaux, boutonsZoom]));
+        /* Bascule WBS / OBS : ce qu'il faut faire, ou qui en répond. */
+        const bascule = createElement('div', { className: 'wbs-bascule', role: 'group', 'aria-label': t('wbs.mode') },
+            [['wbs', 'WBS'], ['obs', 'OBS']].map(([mode, libelle]) => createElement('button', {
+                type: 'button', className: 'btn btn-secondary wbs-bascule-btn', dataset: { mode },
+                'aria-pressed': String(obs === (mode === 'obs')),
+                onClick: () => this._wbsBasculer(mode),
+            }, libelle)));
+        container.appendChild(createElement('div', { className: 'wbs-barre-vue' }, [tete, bascule, niveaux, boutonsZoom]));
 
         /* Tâches que l'arbre ne peut pas placer (boucle de parents, parent
            absent) : sans code WBS et absentes du Gantt, elles seraient
@@ -532,8 +582,27 @@ class App {
         const replies = this._wbsRepliesDuProjet(pr.racines);
         const tous = [];
         const arbre = createElement('ul', { className: 'wbs-arbre', role: 'tree' });
-        arbre.setAttribute('aria-label', t('wbs.tree', { projet: pr.projet.nom }));
+        arbre.setAttribute('aria-label', t(obs ? 'obs.tree' : 'wbs.tree', { projet: pr.projet.nom }));
         arbre.style.zoom = String(this._wbsZoom() / 100);
+        /* La boîte d'une tâche, la même dans les deux organigrammes. */
+        const boiteTache = (n, replie) => createElement('div', { className: `wbs-boite wbs-${n.type}`, style: { borderLeftColor: n.couleur } }, [
+            createElement('div', { className: 'wbs-boite-tete' }, [
+                createElement('span', { className: 'wbs-code' }, n.code),
+                /* Replié : le nombre de descendants masqués. */
+                ...(replie ? [createElement('span', { className: 'wbs-masques', title: t('wbs.hidden', { n: n.nbDescendants }) }, `+${n.nbDescendants}`)] : []),
+            ]),
+            createElement('div', { className: 'wbs-nom', title: n.nom }, n.nom),
+            /* Qui en repond, sous ce qu'il faut faire ; rien sans
+               responsable. */
+            ...(n.responsable ? [createElement('div', { className: 'wbs-responsable', title: n.responsable }, n.responsable)] : []),
+            createElement('div', { className: 'wbs-dates' }, n.dates),
+            createElement('div', { className: 'wbs-etat' }, [
+                ...(n.avancement === null ? [] : [createElement('span', { className: 'wbs-barre', 'aria-hidden': 'true' }, [
+                    createElement('span', { className: 'wbs-barre-remplie', style: { width: `${n.avancement}%` } }),
+                ])]),
+                createElement('span', { className: 'wbs-etat-texte' }, n.etat),
+            ]),
+        ]);
         const construire = (n) => {
             const li = createElement('li', {
                 className: `wbs-noeud wbs-niveau-${Math.min(n.niveau, 4)}`,
@@ -548,25 +617,7 @@ class App {
             });
             const replie = n.enfants.length > 0 && replies.has(n.id);
             if (n.enfants.length) li.setAttribute('aria-expanded', replie ? 'false' : 'true');
-            const boite = createElement('div', { className: `wbs-boite wbs-${n.type}`, style: { borderLeftColor: n.couleur } }, [
-                createElement('div', { className: 'wbs-boite-tete' }, [
-                    createElement('span', { className: 'wbs-code' }, n.code),
-                    /* Replié : le nombre de descendants masqués. */
-                    ...(replie ? [createElement('span', { className: 'wbs-masques', title: t('wbs.hidden', { n: n.nbDescendants }) }, `+${n.nbDescendants}`)] : []),
-                ]),
-                createElement('div', { className: 'wbs-nom', title: n.nom }, n.nom),
-                /* Qui en repond, sous ce qu'il faut faire ; rien sans
-                   responsable. */
-                ...(n.responsable ? [createElement('div', { className: 'wbs-responsable', title: n.responsable }, n.responsable)] : []),
-                createElement('div', { className: 'wbs-dates' }, n.dates),
-                createElement('div', { className: 'wbs-etat' }, [
-                    ...(n.avancement === null ? [] : [createElement('span', { className: 'wbs-barre', 'aria-hidden': 'true' }, [
-                        createElement('span', { className: 'wbs-barre-remplie', style: { width: `${n.avancement}%` } }),
-                    ])]),
-                    createElement('span', { className: 'wbs-etat-texte' }, n.etat),
-                ]),
-            ]);
-            li.appendChild(boite);
+            li.appendChild(boiteTache(n, replie));
             tous.push(li);
             if (n.enfants.length) {
                 const groupe = createElement('ul', { className: 'wbs-groupe', role: 'group' });
@@ -576,12 +627,62 @@ class App {
             }
             return li;
         };
-        pr.racines.forEach(r => arbre.appendChild(construire(r)));
+        /* OBS : une boîte par responsable au niveau 1, sa clé de repli
+           « obs:<clé> » (data-noeud) ; ses tâches au niveau 2, sans enfants,
+           qui ouvrent leur fiche comme en WBS. */
+        const construireGroupe = (g, rang, nb) => {
+            const cle = `obs:${g.cle}`;
+            const li = createElement('li', {
+                className: 'wbs-noeud wbs-niveau-1 obs-noeud',
+                role: 'treeitem',
+                'aria-level': 1,
+                'aria-setsize': nb,
+                'aria-posinset': rang,
+                'aria-selected': 'false',
+                'aria-label': g.libelle,
+                tabindex: '-1',
+                dataset: { noeud: cle },
+            });
+            const replie = replies.has(cle);
+            li.setAttribute('aria-expanded', replie ? 'false' : 'true');
+            li.appendChild(createElement('div', { className: `wbs-boite obs-groupe${g.sans ? ' obs-sans' : ''}` }, [
+                createElement('div', { className: 'wbs-nom', title: g.nom }, g.nom),
+                createElement('div', { className: 'obs-resume' }, g.resume),
+            ]));
+            tous.push(li);
+            const groupe = createElement('ul', { className: 'wbs-groupe', role: 'group' });
+            if (replie) groupe.hidden = true;
+            g.taches.forEach((n, i) => {
+                const tache = createElement('li', {
+                    className: 'wbs-noeud wbs-niveau-2',
+                    role: 'treeitem',
+                    'aria-level': 2,
+                    'aria-setsize': g.taches.length,
+                    'aria-posinset': i + 1,
+                    'aria-selected': 'false',
+                    'aria-label': n.libelle,
+                    tabindex: '-1',
+                    dataset: { taskId: n.id, wbsCode: n.code },
+                });
+                tache.appendChild(boiteTache(n, false));
+                tous.push(tache);
+                groupe.appendChild(tache);
+            });
+            li.appendChild(groupe);
+            return li;
+        };
+        if (obs) {
+            const { groupes } = this._obsPresentation(pr);
+            groupes.forEach((g, i) => arbre.appendChild(construireGroupe(g, i + 1, groupes.length)));
+        } else {
+            pr.racines.forEach(r => arbre.appendChild(construire(r)));
+        }
         container.appendChild(arbre);
 
         /* Un seul arrêt de tabulation : la boîte sélectionnée, sinon la
-           première (motif d'arbre de l'APG ARIA). */
-        const choisi = tous.find(li => li.dataset.taskId === this._wbsSelection && this._wbsVisible(li)) || null;
+           première (motif d'arbre de l'APG ARIA). Une boîte se reconnaît à
+           sa clé : la tâche, ou « obs:<clé> » pour un responsable. */
+        const choisi = tous.find(li => (li.dataset.taskId || li.dataset.noeud) === this._wbsSelection && this._wbsVisible(li)) || null;
         if (choisi) this._wbsSelectionner(choisi, avaitFocus);
         else tous[0].tabIndex = 0;
 
@@ -599,7 +700,9 @@ class App {
         arbre.querySelectorAll('.wbs-ouvrir').forEach(b => b.remove());
         li.tabIndex = 0;
         li.setAttribute('aria-selected', 'true');
-        this._wbsSelection = li.dataset.taskId;
+        this._wbsSelection = li.dataset.taskId || li.dataset.noeud;
+        /* Une boîte de responsable n'a pas de fiche. */
+        if (!li.dataset.taskId) { if (focus) li.focus(); return; }
         const bouton = createElement('button', { type: 'button', className: 'wbs-ouvrir btn btn-secondary', tabindex: '-1' }, t('wbs.openTask'));
         li.querySelector(':scope > .wbs-boite').appendChild(bouton);
         if (focus) li.focus();
@@ -609,6 +712,10 @@ class App {
         if (container.dataset.wbsLie) return;
         container.dataset.wbsLie = '1';
         const noeudDe = (e) => e.target.closest('[role="treeitem"]');
+        /* Clé de repli et de sélection : la tâche, ou « obs:<clé> » pour
+           une boîte de responsable (organigramme OBS), qui n'a pas de
+           fiche. */
+        const cleNoeud = (li) => li.dataset.taskId || li.dataset.noeud;
         container.addEventListener('click', (e) => {
             const li = noeudDe(e);
             if (!li) return;
@@ -620,7 +727,7 @@ class App {
         });
         container.addEventListener('dblclick', (e) => {
             const li = noeudDe(e);
-            if (li) taskModal.openEdit(li.dataset.taskId);
+            if (li?.dataset.taskId) taskModal.openEdit(li.dataset.taskId);
         });
         container.addEventListener('keydown', (e) => {
             const li = noeudDe(e);
@@ -635,24 +742,27 @@ class App {
             let fait = true;
             /* Motif d'arbre de l'APG ARIA. */
             switch (e.key) {
-                case 'Enter': taskModal.openEdit(li.dataset.taskId); break;
+                case 'Enter':
+                    if (li.dataset.taskId) taskModal.openEdit(li.dataset.taskId);
+                    else if (deplie) this._wbsReplier(cleNoeud(li), deplie === 'true');
+                    break;
                 case 'ArrowDown': aller(visibles[i + 1]); break;
                 case 'ArrowUp': aller(visibles[i - 1]); break;
                 case 'Home': aller(visibles[0]); break;
                 case 'End': aller(visibles[visibles.length - 1]); break;
                 case 'ArrowRight':
-                    if (deplie === 'false') this._wbsReplier(li.dataset.taskId, false);
+                    if (deplie === 'false') this._wbsReplier(cleNoeud(li), false);
                     else if (deplie === 'true') aller(li.querySelector(':scope > [role="group"] > [role="treeitem"]'));
                     break;
                 case 'ArrowLeft':
-                    if (deplie === 'true') this._wbsReplier(li.dataset.taskId, true);
+                    if (deplie === 'true') this._wbsReplier(cleNoeud(li), true);
                     else aller(parent);
                     break;
                 case '*': {
                     /* Déplie tous les frères du nœud focalisé. */
                     const freres = [...li.parentElement.children].filter(x => x.getAttribute('aria-expanded') === 'false');
                     const replies = this._wbsRepliesDuProjet();
-                    freres.forEach(x => replies.delete(x.dataset.taskId));
+                    freres.forEach(x => replies.delete(cleNoeud(x)));
                     this._wbsAvaitFocus = true;
                     this._renderWbsView();
                     break;
@@ -726,9 +836,12 @@ class App {
     }
 
     _wbsAfficherNiveaux(niveau) {
-        const racines = this._wbsPresentation().racines;
         const id = store.getActiveProject()?.id || '';
-        this._wbsReplies.set(id, this._wbsRepliesAuNiveau(racines, niveau));
+        /* OBS : niveau 1, les responsables seuls ; au-delà, leurs tâches. */
+        const replies = (this._wbsMode || 'wbs') === 'obs'
+            ? new Set(niveau <= 1 ? this._obsPresentation().groupes.map(g => `obs:${g.cle}`) : [])
+            : this._wbsRepliesAuNiveau(this._wbsPresentation().racines, niveau);
+        this._wbsReplies.set(id, replies);
         this._renderWbsView();
     }
 

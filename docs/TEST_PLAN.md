@@ -428,6 +428,7 @@ A, B « Jean Dupont » ; C « jean dupont » ; D « Élodie Martin » ; E sans r
 | 12 | Zoom | −, la valeur, + | De 30 à 150 % par pas de 10, bornes tenues ; un clic sur la valeur revient à 100 % ; gardé au rechargement (`wbs-zoom.spec.js`) | |
 | 13 | Hors arborescence | Projet où deux tâches sont parentes l'une de l'autre, une troisième sous l'une d'elles | « 3 tâche(s) hors arborescence », la liste avec « boucle » et « sous-boucle » (`wbs-hors-arborescence.spec.js`) | |
 | 14 | Responsable (OBS) | Phase P « Direction travaux » ⊃ A « Jean Dupont », B sans responsable ; C « ␣␣Marie␣␣␣Martin␣ » ; D « Durand & Fils <SARL> » ; ouvrir l'onglet, puis exporter le PDF avec l'organigramme | Sous le nom de chaque boîte, son responsable rangé, rien pour B ; le nom accessible finit par « , responsable : Jean Dupont » ; la même ligne dans l'organigramme du PDF, le nom à chevrons intact (`obs-responsable-wbs.spec.js`) | |
+| 15 | Bascule WBS / OBS | Phase P « Direction travaux » ⊃ A « Jean Dupont » 40 %, B sans responsable ; C « ␣␣jean␣␣␣dupont␣ » 80 % ; D « Élodie Martin » 100 % ; E sans responsable ; jalon F « Élodie Martin » ; cliquer « OBS », puis « WBS » | « WBS » enfoncé par défaut. En OBS : Direction travaux (1 tâche : 1), Élodie Martin (2 tâches · 50% : 3, 5), Jean Dupont (2 tâches · 60% : 1.1, 2), Sans responsable en dernier (2 tâches : 1.2, 4). « WBS » ramène l'organigramme des tâches (`obs-organigramme-vue.spec.js`) | |
 
 ---
 

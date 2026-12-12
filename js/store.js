@@ -8,7 +8,7 @@ import { generateId, daysBetween, addDays, addYears, addMonths, formatDateISO,
          workingDaysBetween, defaultCalendar, resetCalendarCache, syncLog,
          contrainteDe, exigenceDuLien, appliquerContrainte, datesReellesDe,
          dateEffectiveContrainte, conflitsContraintes,
-         normaliserRecherche, typeContrainteDepuisTexte, calendrierNormalise } from './utils.js';
+         normaliserRecherche, typeContrainteDepuisTexte, calendrierNormalise, avancementMoyen } from './utils.js';
 import { supabaseStore, suivreEcriture, nombreEcrituresEnCours, nombreEcrituresNonEnregistrees, attendreToutesEcritures } from './supabase-store.js';
 import { auth } from './auth.js';
 import { numeroterWbs, lireCodeWbs, reconstruireWbsDepuisCodes, comparerCodesWbs } from './wbs.js';
@@ -3339,9 +3339,8 @@ class Store {
         const activeTasks = nonPhaseTasks.filter(t => t.status !== 'done');
         const project = this.getActiveProject();
 
-        const totalProgress = nonPhaseTasks.length > 0
-            ? Math.round(nonPhaseTasks.reduce((sum, t) => sum + t.progress, 0) / nonPhaseTasks.length)
-            : 0;
+        /* La regle de l'organigramme OBS aussi : avancementMoyen (utils.js). */
+        const totalProgress = avancementMoyen(tasks) ?? 0;
 
         const daysRemaining = project
             ? Math.max(0, daysBetween(new Date(), project.endDate))

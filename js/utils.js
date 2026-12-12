@@ -946,6 +946,18 @@ export function regrouperParResponsable(taches) {
 }
 
 /**
+ * L'avancement moyen de `taches`, arrondi, phases exclues : une phase tire
+ * le sien de ses enfants, la compter les compterait deux fois. null sans
+ * tache hors phase. Regle unique de l'avancement du projet
+ * (store.getProjectStats) et des boites de l'organigramme OBS.
+ */
+export function avancementMoyen(taches) {
+    const comptees = taches.filter(t => !t.isPhase);
+    if (!comptees.length) return null;
+    return Math.round(comptees.reduce((somme, t) => somme + t.progress, 0) / comptees.length);
+}
+
+/**
  * Ce qu'exige UN lien de son successeur : la borne visee (debut ou fin)
  * et la date au plus tot de cette borne, en JOURS OUVRES. `date` est une
  * Date LOCALE.
