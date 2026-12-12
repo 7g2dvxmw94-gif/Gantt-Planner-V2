@@ -3441,6 +3441,14 @@ ${assignLines.join('\n')}
                         <div class="pdf-export-option-label">${escapeHtml(t('pdf.dialog.wbs.label'))}</div>
                         <div class="pdf-export-option-desc">${escapeHtml(t('pdf.dialog.wbs.desc'))}</div>
                     </div>
+                </label>
+                <label class="pdf-export-option">
+                    <input type="checkbox" value="obs">
+                    <span class="pdf-export-option-icon">✓</span>
+                    <div>
+                        <div class="pdf-export-option-label">${escapeHtml(t('pdf.dialog.obs.label'))}</div>
+                        <div class="pdf-export-option-desc">${escapeHtml(t('pdf.dialog.obs.desc'))}</div>
+                    </div>
                 </label>`}
             </div>
             <div class="pdf-export-date-section" id="pdfDateSection">
@@ -3611,6 +3619,11 @@ thead{display:table-header-group}
         if (sections.includes('wbs')) {
             if (sections.length > 1) html += `<div class="page-break"></div>`;
             html += this._pdfWbsSection();
+        }
+
+        if (sections.includes('obs')) {
+            if (sections.length > 1) html += `<div class="page-break"></div>`;
+            html += this._pdfObsSection();
         }
 
         html += `<div class="footer">${t('pdf.footer', { name: escapeHtml(project.name), date: new Date().toLocaleDateString(), time: new Date().toLocaleTimeString() })}</div>
@@ -3972,6 +3985,40 @@ thead{display:table-header-group}
 </style>
 <p class="wbs-pdf-projet"><strong>${e(pr.projet.nom)}</strong> — ${e(pr.projet.avancement)}</p>
 <ul class="wbs-pdf">${pr.racines.map(boite).join('')}</ul>`;
+    }
+
+    /** Organigramme OBS imprimé : les données de l'onglet
+     *  (_obsPresentation), dans le même ordre, toutes les boîtes dépliées.
+     *  Une boîte par responsable, nom et résumé, puis ses tâches : code
+     *  WBS, nom, dates, état. CHAQUE texte passe par escapeHtml, attributs
+     *  compris : un nom n'est jamais du HTML. Styles en ligne, couleurs
+     *  claires, une boîte jamais coupée. */
+    _pdfObsSection() {
+        const e = escapeHtml;
+        const obs = this._obsPresentation();
+        const tache = (n) => `<li class="obs-pdf-tache" data-wbs-code="${e(n.code)}">` +
+            `<span class="obs-pdf-code">${e(n.code)}</span> ` +
+            `<span class="obs-pdf-tache-nom" title="${e(n.nom)}">${e(n.nom)}</span>` +
+            `<div class="obs-pdf-ligne">${e(n.dates)} · ${e(n.etat)}</div></li>`;
+        const groupe = (g) => `<li class="obs-pdf-groupe${g.sans ? ' obs-pdf-sans' : ''}" data-obs-cle="${e(g.cle)}">` +
+            `<div class="obs-pdf-boite"><div class="obs-pdf-nom" title="${e(g.nom)}">${e(g.nom)}</div>` +
+            `<div class="obs-pdf-resume">${e(g.resume)}</div></div>` +
+            `<ul class="obs-pdf-taches">${g.taches.map(tache).join('')}</ul></li>`;
+        return `<h2>${e(t('pdf.obs.title'))}</h2>
+<style>
+.obs-pdf { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:12px; align-items:flex-start; }
+.obs-pdf-groupe { width:180px; break-inside:avoid; page-break-inside:avoid; }
+.obs-pdf-boite { box-sizing:border-box; padding:6px 8px; border:1px solid #CBD5E1; border-left:3px solid #6366F1; border-radius:6px; background:#fff; }
+.obs-pdf-sans .obs-pdf-boite { border-left-color:#94A3B8; border-style:dashed; }
+.obs-pdf-nom { font-size:11px; font-weight:600; color:#1E293B; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.obs-pdf-resume { font-size:9px; color:#64748B; }
+.obs-pdf-taches { list-style:none; margin:0 0 0 7px; padding:0 0 0 8px; border-left:1px solid #CBD5E1; }
+.obs-pdf-tache { margin-top:4px; font-size:10px; color:#1E293B; }
+.obs-pdf-code { font-size:9px; color:#64748B; }
+.obs-pdf-ligne { font-size:9px; color:#64748B; }
+</style>
+<p class="obs-pdf-projet"><strong>${e(obs.projet.nom)}</strong> — ${e(obs.projet.avancement)}</p>
+<ul class="obs-pdf">${obs.groupes.map(groupe).join('')}</ul>`;
     }
 
     _pdfTaskRow(task, resources, statusLabels, priorityLabels, code = '') {
