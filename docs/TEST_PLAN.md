@@ -348,6 +348,7 @@ A, B « Jean Dupont » ; C « jean dupont » ; D « Élodie Martin » ; E sans r
 | 2 | Propositions | Ouvrir la liste du champ | « Élodie Martin », « Jean Dupont » : chaque nom une fois, sous sa graphie la plus fréquente (à égalité, celle de la tâche la plus haute), triés | |
 | 3 | Création | Créer F avec « ␣␣Paul␣␣␣Durand␣ » | F a pour responsable « Paul Durand » | |
 | 4 | Effacer | Rouvrir D, vider le champ, enregistrer, recharger | La fiche de D montrait « Élodie Martin » ; D n'a plus de responsable, relu après rechargement | |
+| 5 | Égalité | Phase P (order 0) ⊃ X (order 3, « jean dupont ») ; racine Y (order 1, « Jean Dupont ») ; ouvrir la fiche | Au Gantt, X (1.1) précède Y (2) : la liste propose « jean dupont », la graphie de la tâche la plus haute du planning, et non celle que donnerait l'ordre `order` (`obs-propositions-ordre.spec.js`) | |
 ---
 
 ## C. Vues du Projet

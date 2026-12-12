@@ -914,6 +914,38 @@ export function cleResponsable(nom) {
 }
 
 /**
+ * Les responsables de `taches`, regroupes : un groupe par cle
+ * (cleResponsable), nomme par sa graphie la plus frequente ; a egalite, la
+ * premiere vue dans `taches` (seule une graphie STRICTEMENT plus frequente
+ * remplace la premiere). Passer les taches dans l'ordre du planning
+ * (store.getTachesOrdrePlanning) : « a egalite, la tache la plus haute du
+ * planning ». Les taches sans responsable sont ecartees. Groupes tries par
+ * nom (collation francaise), leurs taches dans l'ordre recu.
+ *
+ * Regle unique des propositions de la fiche (task-modal.js) et des boites
+ * de l'organigramme OBS : un responsable porte le meme nom partout.
+ * @returns {Array<{cle: string, nom: string, taches: Array}>}
+ */
+export function regrouperParResponsable(taches) {
+    const parCle = new Map();
+    for (const tache of taches) {
+        const nom = responsableDe(tache);
+        if (!nom) continue;
+        const cle = cleResponsable(nom);
+        if (!parCle.has(cle)) parCle.set(cle, { graphies: new Map(), taches: [] });
+        const groupe = parCle.get(cle);
+        groupe.graphies.set(nom, (groupe.graphies.get(nom) || 0) + 1);
+        groupe.taches.push(tache);
+    }
+    return [...parCle].map(([cle, groupe]) => {
+        let nom = null;
+        let compte = 0;
+        groupe.graphies.forEach((n, graphie) => { if (n > compte) { nom = graphie; compte = n; } });
+        return { cle, nom, taches: groupe.taches };
+    }).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+}
+
+/**
  * Ce qu'exige UN lien de son successeur : la borne visee (debut ou fin)
  * et la date au plus tot de cette borne, en JOURS OUVRES. `date` est une
  * Date LOCALE.
