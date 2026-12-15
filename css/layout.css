@@ -9,7 +9,8 @@
    vue. L'onglet actif s'étend jusqu'au bord de la partie colorée et prend
    le fond du cadre : il fait corps avec le rail. Sous 1 440 px, la barre
    se replie d'elle-même : icônes seules, noms et infobulles pour les
-   libellés (barre-outils-noms.spec.js). */
+   libellés (barre-outils-noms.spec.js). « Replier la barre » et « Déplier
+   la barre » en décident à toute largeur (css/barre-repliee.css). */
 :root {
     --barre-largeur: 240px;
     --barre-largeur-repliee: 60px;
@@ -70,6 +71,13 @@
     display: none;
 }
 
+/* Replier ou déplier s'anime, mais pas au chargement : la barre prend son
+   état avant le premier rendu (js/barre-repli.js), et l'animation n'est
+   permise qu'une fois l'application prête. */
+body[data-app-ready="true"] .barre-panneau {
+    transition: width 460ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .barre-tete {
     display: flex;
     flex-direction: column;
@@ -77,7 +85,41 @@
     padding-bottom: 4px;
 }
 
+.barre-tete-ligne {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* « Déplier la barre » : seulement repliée (css/barre-repliee.css). */
+.barre-deplier {
+    display: none;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.14);
+    color: var(--barre-texte);
+    cursor: pointer;
+    transition: background var(--transition-fast);
+}
+
+.barre-deplier:hover {
+    background: rgba(255, 255, 255, 0.22);
+}
+
+.barre-deplier svg {
+    width: 22px;
+    height: 22px;
+}
+
 .logo {
+    flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -428,56 +470,9 @@
     padding: 8px !important;
 }
 
-/* ---- Repliée sous 1 440 px : icônes seules ---- */
-@media (max-width: 1439px) and (min-width: 769px) {
-    .barre-panneau {
-        --barre-retrait: 8px;
-        width: var(--barre-largeur-repliee);
-    }
-
-    .logo {
-        padding: 0;
-        justify-content: center;
-    }
-
-    .logo-icon {
-        width: 30px;
-    }
-
-    .logo span,
-    .tab span,
-    .barre-item span[data-i18n],
-    .barre-libelle,
-    .project-selector-nom,
-    .project-selector > svg:last-child,
-    .barre-utilisateur {
-        display: none;
-    }
-
-    .tab,
-    .barre-item,
-    .project-selector {
-        justify-content: center;
-        padding: 0;
-    }
-
-    .barre-section {
-        height: 1px;
-        margin: 6px 6px;
-        padding: 0;
-        font-size: 0;
-        background: rgba(255, 255, 255, 0.16);
-    }
-
-    .barre-item .notif-badge {
-        left: auto;
-        right: 2px;
-    }
-
-    .barre-pied {
-        flex-direction: column;
-    }
-}
+/* ---- Repliée : icônes seules ----
+   Les règles sont dans css/barre-repliee.css, appliquée par son media :
+   d'elle-même sous 1 440 px, ou à la demande (js/barre-repli.js). */
 
 /* ---- Le contenu ---- */
 .main-container {

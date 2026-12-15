@@ -61,13 +61,26 @@ class GanttRenderer {
             });
         }
 
-        // Re-render on window resize for dynamic column sizing (month/quarter)
-        let resizeTimer;
-        window.addEventListener('resize', () => {
-            if (this._zoomLevel !== 'month' && this._zoomLevel !== 'quarter') return;
-            clearTimeout(resizeTimer);
-            resizeTimer = setTimeout(() => this.render(), 150);
-        });
+        /* En zoom Mois ou Trimestre, les colonnes s'élargissent jusqu'à
+           remplir le cadre (render()) : le Gantt se recalcule quand la
+           LARGEUR DU CADRE change, et pas seulement la fenêtre. Replier ou
+           déplier la barre latérale élargit ou rétrécit le cadre sans
+           redimensionner la fenêtre (barre-repli.spec.js), et l'animation
+           du repli le fait varier à chaque image : on attend qu'il se
+           stabilise. Un cadre masqué (autre vue) mesure zéro : rien à
+           refaire, _switchView() redessine au retour. */
+        if (wrapper) {
+            let attente;
+            let largeurVue = wrapper.clientWidth;
+            new ResizeObserver(() => {
+                const largeur = wrapper.clientWidth;
+                if (largeur === 0 || largeur === largeurVue) return;
+                largeurVue = largeur;
+                if (this._zoomLevel !== 'month' && this._zoomLevel !== 'quarter') return;
+                clearTimeout(attente);
+                attente = setTimeout(() => this.render(), 150);
+            }).observe(wrapper);
+        }
 
         // Initial render
         const settings = store.getSettings();

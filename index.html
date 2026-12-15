@@ -26,6 +26,11 @@
     <link rel="stylesheet" href="css/gantt.css">
     <link rel="stylesheet" href="css/settings-panel.css">
     <link rel="stylesheet" href="css/responsive.css">
+    <!-- La barre repliée : d'elle-même entre 769 et 1 439 px, par ce seul
+         media. Le choix de l'utilisateur le change, avant le premier
+         rendu (js/barre-repli.js, script classique et non module). -->
+    <link rel="stylesheet" href="css/barre-repliee.css" id="barreRepliee" media="(min-width: 769px) and (max-width: 1439px)">
+    <script src="js/barre-repli.js"></script>
 </head>
 <body>
     <a href="#mainContent" class="skip-link" data-i18n="skip.link">Aller au contenu principal</a>
@@ -36,8 +41,20 @@
         <nav class="toolbar" role="navigation" data-i18n-aria-label="toolbar.navAriaLabel">
             <div class="barre-panneau">
                 <div class="barre-tete">
-                    <div class="logo" aria-label="Gantly">
-                        <div class="logo-icon" aria-hidden="true"></div>
+                    <div class="barre-tete-ligne">
+                        <div class="logo" aria-label="Gantly">
+                            <div class="logo-icon" aria-hidden="true"></div>
+                        </div>
+                        <button type="button" class="barre-icone barre-replier" data-barre-bascule="replier" aria-expanded="true" aria-label="Replier la barre" title="Replier la barre" data-i18n-aria-label="sidebar.collapse" data-i18n-title="sidebar.collapse">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M15 18l-6-6 6-6"/>
+                            </svg>
+                        </button>
+                        <button type="button" class="barre-deplier" data-barre-bascule="deplier" aria-expanded="false" aria-label="Déplier la barre" title="Déplier la barre" data-i18n-aria-label="sidebar.expand" data-i18n-title="sidebar.expand">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true">
+                                <path d="M4 6h9M8 12h11M6 18h8"/>
+                            </svg>
+                        </button>
                     </div>
                     <button class="project-selector" tabindex="0" role="button" aria-haspopup="listbox" data-i18n-aria-label="project.select">
                         <svg class="project-selector-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
