@@ -86,6 +86,11 @@ test('projet complet : tâches à durées variées + jalon + ressource + coûts 
     await expect(page.locator('.costs-kpi').first().locator('.costs-kpi-value')).toHaveText('800 €');
 
     // ---- 6. Baseline ----
+    /* Depuis la Timeline : la baseline est dans son rail et dans celui du
+       Tableau, pas dans celui des Coûts (barre latérale, B5 : chaque vue a
+       son rail). */
+    await page.locator('#tabTimeline').click();
+    await expect(page.locator('#tabTimeline')).toHaveAttribute('aria-selected', 'true');
     await page.locator('#baselineBtn').click();
     const popover = page.locator('#baselinePopover');
     await expect(popover).toBeVisible();
