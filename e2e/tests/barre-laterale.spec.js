@@ -25,7 +25,11 @@ import { waitForAppReady } from '../helpers.js';
  *
  * ROUGE ATTENDU POUR LE COMMIT DE TEST : 1 failed, sur l'assertion
  * centrale « onglets empilés verticalement : une seule abscisse » (six
- * abscisses aujourd'hui). Les discriminants passent. */
+ * abscisses aujourd'hui). Les discriminants passent.
+ *
+ * ÉTAPE B3 : le fond de l'onglet actif passe à une pastille qui glisse.
+ * Les assertions sur ce fond la mesurent désormais, elle ; rouge attendu
+ * pour le commit de test de B3 : « une pastille sous l'onglet actif ». */
 
 const ONGLETS = ['tabTimeline', 'tabBoard', 'tabResources', 'tabDashboard', 'tabCosts', 'tabWbs'];
 
@@ -89,14 +93,20 @@ test('la navigation passe dans une barre latérale : onglets empilés, rail d\'a
         expect((await boite(page, sel)).g, `${sel} à droite de la barre`).toBeGreaterThanOrEqual(contenu.g - 1);
     }
 
-    /* L'onglet actif fait corps avec le cadre du rail. */
+    /* L'onglet actif fait corps avec le cadre du rail. Depuis l'étape B3,
+       ce fond est porté par une pastille unique, posée sous l'onglet actif,
+       qui glisse d'une vue à l'autre (barre-pastille.spec.js) : on la
+       mesure, elle, à la hauteur de l'onglet actif. */
+    await expect(page.locator('.tabs .barre-pastille'), 'une pastille sous l\'onglet actif').toHaveCount(1);
     const actif = await boite(page, '#tabTimeline');
-    expect(Math.round(actif.d), 'l\'onglet actif va jusqu\'au bord de la partie colorée').toBe(Math.round(panneau.d));
+    const pastille = await boite(page, '.tabs .barre-pastille');
+    expect(Math.round(pastille.h), 'la pastille à la hauteur de l\'onglet actif').toBe(Math.round(actif.h));
+    expect(Math.round(pastille.d), 'la pastille va jusqu\'au bord de la partie colorée').toBe(Math.round(panneau.d));
     const fonds = await page.evaluate(() => ({
-        onglet: getComputedStyle(document.getElementById('tabTimeline')).backgroundColor,
+        pastille: getComputedStyle(document.querySelector('.tabs .barre-pastille')).backgroundColor,
         cadre: getComputedStyle(document.querySelector('.toolbar')).backgroundColor,
     }));
-    expect(fonds.onglet, 'l\'onglet actif a le fond du cadre').toBe(fonds.cadre);
+    expect(fonds.pastille, 'la pastille a le fond du cadre').toBe(fonds.cadre);
 
     /* Dépliée à 1 600 px : les libellés se lisent. */
     await expect(page.locator('#tabBoard span[data-i18n]'), 'libellé « Tableau » visible à 1 600 px').toBeVisible();
