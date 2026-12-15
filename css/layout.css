@@ -213,13 +213,72 @@ body[data-app-ready="true"] .barre-panneau {
 
 /* ---- Les vues ---- */
 .tabs {
+    --barre-ecart-vues: 2px;
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--barre-ecart-vues);
 }
+
+/* La pastille : une seule, du fond du cadre, sous l'onglet actif et
+   jusqu'au bord de la partie colorée, avec deux coins rentrants qui la
+   soudent au rail. Elle glisse d'une vue à l'autre. Son rang vient de
+   l'onglet qui porte .active (sélecteurs plus bas), quel que soit le code
+   qui l'y a mis : plusieurs endroits de app.js le font, et aucune ligne de
+   JavaScript n'a à la suivre. */
+.barre-pastille {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: calc(-1 * var(--barre-retrait));
+    height: var(--barre-item-hauteur);
+    border-radius: 12px 0 0 12px;
+    background: var(--bg-base);
+    transform: translateY(calc(var(--barre-rang, 0) * (var(--barre-item-hauteur) + var(--barre-ecart-vues))));
+    pointer-events: none;
+}
+
+/* Elle glisse, mais pas au chargement : la vue enregistrée est rétablie
+   avant que l'application ne se déclare prête. */
+body[data-app-ready="true"] .barre-pastille {
+    transition: transform 480ms cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+.barre-pastille::before,
+.barre-pastille::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    width: 12px;
+    height: 12px;
+}
+
+.barre-pastille::before {
+    top: -12px;
+    background: radial-gradient(circle at 0 0, transparent 11.5px, var(--bg-base) 12px);
+}
+
+.barre-pastille::after {
+    bottom: -12px;
+    background: radial-gradient(circle at 0 100%, transparent 11.5px, var(--bg-base) 12px);
+}
+
+.tabs:not(:has(> .tab.active)) > .barre-pastille {
+    visibility: hidden;
+}
+
+/* Le rang de l'onglet actif parmi les boutons de la liste (la pastille est
+   un span : :nth-of-type ne la compte pas). Une vue de plus, une ligne de
+   plus : barre-pastille.spec.js passe par chaque onglet de la page. */
+.tabs:has(> .tab.active:nth-of-type(2)) { --barre-rang: 1; }
+.tabs:has(> .tab.active:nth-of-type(3)) { --barre-rang: 2; }
+.tabs:has(> .tab.active:nth-of-type(4)) { --barre-rang: 3; }
+.tabs:has(> .tab.active:nth-of-type(5)) { --barre-rang: 4; }
+.tabs:has(> .tab.active:nth-of-type(6)) { --barre-rang: 5; }
 
 .tab {
     position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -244,34 +303,18 @@ body[data-app-ready="true"] .barre-panneau {
     background: var(--barre-voile);
 }
 
-/* L'onglet actif : jusqu'au bord de la partie colorée, du fond du cadre,
-   et deux coins rentrants qui le soudent au rail. */
-.tab.active {
-    margin-right: calc(-1 * var(--barre-retrait));
-    border-radius: 12px 0 0 12px;
-    background: var(--bg-base);
+/* L'onglet actif : posé sur la pastille, qui porte son fond. Son texte
+   fonce quand elle arrive dessous, pas avant : sinon, le temps du
+   glissement, un texte sombre sur l'indigo. */
+.tab.active,
+.tab.active:hover {
+    background: transparent;
     color: var(--barre-actif-texte);
     font-weight: var(--font-weight-semibold);
 }
 
-.tab.active::before,
-.tab.active::after {
-    content: '';
-    position: absolute;
-    right: 0;
-    width: 12px;
-    height: 12px;
-    pointer-events: none;
-}
-
-.tab.active::before {
-    top: -12px;
-    background: radial-gradient(circle at 0 0, transparent 11.5px, var(--bg-base) 12px);
-}
-
-.tab.active::after {
-    bottom: -12px;
-    background: radial-gradient(circle at 0 100%, transparent 11.5px, var(--bg-base) 12px);
+body[data-app-ready="true"] .tab.active {
+    transition: color 200ms ease 140ms;
 }
 
 .tab svg {
