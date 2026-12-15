@@ -90,6 +90,12 @@
         display: none;
     }
 
+    /* Replier ou déplier la barre : sans objet en barre du haut. */
+    .barre-replier,
+    .barre-deplier {
+        display: none;
+    }
+
     .project-selector {
         height: 36px;
         background: var(--bg-subtle);

@@ -1,0 +1,63 @@
+/* ========================================
+   BARRE LATÉRALE REPLIÉE : ICÔNES SEULES
+   ======================================== */
+
+/* Feuille appliquée par son seul media, posé dans index.html : d'elle-même
+   entre 769 et 1 439 px. Le bouton Replier / Déplier ne fait que changer
+   ce media (js/barre-repli.js) : « (min-width: 769px) » repliée à la
+   demande, « not all » dépliée à la demande. Les règles ne sont donc
+   écrites qu'une fois, quelle que soit la raison du repli, et le moteur de
+   styles les applique dans le rendu même d'un redimensionnement. Les noms
+   et infobulles relaient les libellés (barre-outils-noms.spec.js). */
+
+.barre-panneau {
+    --barre-retrait: 8px;
+    width: var(--barre-largeur-repliee);
+}
+
+/* La tête : « Déplier la barre » à la place du logo et de « Replier ». */
+.barre-tete-ligne {
+    justify-content: center;
+}
+
+.logo,
+.barre-replier {
+    display: none;
+}
+
+.barre-deplier {
+    display: flex;
+}
+
+.tab span,
+.barre-item span[data-i18n],
+.barre-libelle,
+.project-selector-nom,
+.project-selector > svg:last-child,
+.barre-utilisateur {
+    display: none;
+}
+
+.tab,
+.barre-item,
+.project-selector {
+    justify-content: center;
+    padding: 0;
+}
+
+.barre-section {
+    height: 1px;
+    margin: 6px 6px;
+    padding: 0;
+    font-size: 0;
+    background: rgba(255, 255, 255, 0.16);
+}
+
+.barre-item .notif-badge {
+    left: auto;
+    right: 2px;
+}
+
+.barre-pied {
+    flex-direction: column;
+}
