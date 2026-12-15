@@ -266,6 +266,8 @@ class App {
     _switchView(view) {
         this._activeView = view;
         store.updateSettings({ activeView: view });
+        /* Le rail de chaque vue (css/layout.css) se lit sur cet attribut. */
+        document.body.dataset.vue = view;
 
         const ganttWrapper = $('.gantt-wrapper');
         const boardView = $('#boardView');
