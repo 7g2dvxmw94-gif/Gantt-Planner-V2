@@ -86,14 +86,22 @@ test('la barre se replie et se déplie à la demande, et le choix tient au recha
 });
 
 /** Écart entre le bord droit de la grille du Gantt et le bord droit
- *  intérieur de son cadre. En zoom Mois, les colonnes s'élargissent
- *  jusqu'à remplir le cadre : l'écart est de quelques pixels. */
+ *  intérieur de son cadre, CADRE RAMENÉ AU DÉBUT. En zoom Mois, les
+ *  colonnes s'élargissent jusqu'à remplir le cadre : l'écart est de
+ *  quelques pixels.
+ *
+ *  Le défilement horizontal est rajouté (scrollLeft) : à l'ouverture, le
+ *  Gantt se cale sur aujourd'hui, et le cadre peut être défilé. Sans cela
+ *  (run 49551451761), l'écart de départ valait 23 avec le cadre défilé de
+ *  48 px, puis 155 une fois le cadre élargi et ramené au début : 132 au
+ *  lieu de 180, et un Gantt bien recalculé aurait encore laissé 48 px
+ *  d'écart. */
 const ecartGrille = (page) => page.evaluate(() => {
     const cadre = document.querySelector('.gantt-wrapper');
     const colonnes = cadre.querySelectorAll('.gantt-timeline-grid-col');
     const derniere = colonnes[colonnes.length - 1].getBoundingClientRect();
     const c = cadre.getBoundingClientRect();
-    return Math.round(c.left + cadre.clientLeft + cadre.clientWidth - derniere.right);
+    return Math.round(c.left + cadre.clientLeft + cadre.clientWidth - (derniere.right + cadre.scrollLeft));
 });
 const largeurCadre = (page) => page.locator('.gantt-wrapper').evaluate(el => el.clientWidth);
 
