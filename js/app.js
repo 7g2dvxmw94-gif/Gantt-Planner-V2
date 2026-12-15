@@ -2165,6 +2165,7 @@ class App {
             if (!badge) {
                 badge = document.createElement('span');
                 badge.id = 'viewerBadge';
+                badge.title = 'Lecture seule';
                 badge.style.cssText = 'display:inline-flex;align-items:center;gap:0.3rem;padding:0.2rem 0.6rem;background:#F3F4F6;color:#6B7280;border-radius:4px;font-size:0.75rem;font-weight:600;';
                 badge.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> Lecture seule';
                 const toolbar = document.querySelector('.toolbar-actions');
@@ -2226,6 +2227,29 @@ class App {
         if (libelle) libelle.textContent = iso ? formatDateDisplay(iso) : t('toolbar.dateEtat');
     }
 
+    /** Place un panneau flottant (position fixe) près de son bouton. Sur
+     *  ordinateur, ses boutons sont dans la barre latérale ou son rail : le
+     *  panneau s'ouvre À DROITE de la barre, haut aligné sur le bouton et
+     *  borné à la fenêtre. Placé sous le bouton et aligné sur son bord droit,
+     *  comme avant, il sortait de l'écran par la gauche. Ailleurs (téléphone),
+     *  sous le bouton, comme avant. À appeler une fois le panneau rempli et
+     *  affiché : sa hauteur en dépend. */
+    _placerPanneau(bouton, panneau, ecart = 4) {
+        const r = bouton.getBoundingClientRect();
+        const barre = window.innerWidth > 768 ? bouton.closest('.toolbar') : null;
+        if (barre) {
+            const bord = Math.max(r.right, barre.getBoundingClientRect().right);
+            panneau.style.right = 'auto';
+            panneau.style.left = (bord + 8) + 'px';
+            const haut = Math.max(8, Math.min(r.top, window.innerHeight - panneau.offsetHeight - 8));
+            panneau.style.top = haut + 'px';
+        } else {
+            panneau.style.left = 'auto';
+            panneau.style.top = (r.bottom + ecart) + 'px';
+            panneau.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
+        }
+    }
+
     _ouvrirDateEtat() {
         const btn = document.getElementById('dateEtatBtn');
         const pop = document.getElementById('dateEtatPopover');
@@ -2273,9 +2297,7 @@ class App {
             await ecrire(champ.value);
         });
         pop.style.display = 'block';
-        const rect = btn.getBoundingClientRect();
-        pop.style.top = (rect.bottom + 4) + 'px';
-        pop.style.right = Math.max(8, window.innerWidth - rect.right) + 'px';
+        this._placerPanneau(btn, pop);
         btn.setAttribute('aria-expanded', 'true');
         btn.classList.add('active');
         champ.focus();
@@ -2385,10 +2407,7 @@ class App {
         if (!popover || !btn) return;
         this._renderBaselinePopover();
         popover.style.display = 'block';
-        // Position below the button (fixed, like the export dropdown)
-        const rect = btn.getBoundingClientRect();
-        popover.style.top = (rect.bottom + 4) + 'px';
-        popover.style.right = (window.innerWidth - rect.right) + 'px';
+        this._placerPanneau(btn, popover);
         btn.setAttribute('aria-expanded', 'true');
         btn.classList.add('active');
     }
@@ -2633,12 +2652,9 @@ class App {
         const existing = document.getElementById('exportDropdown');
         if (existing) { existing.remove(); return; }
 
-        const rect = btn.getBoundingClientRect();
         const dd = document.createElement('div');
         dd.id = 'exportDropdown';
         dd.className = 'export-dropdown';
-        dd.style.top = (rect.bottom + 4) + 'px';
-        dd.style.right = (window.innerWidth - rect.right) + 'px';
 
         const formats = [
             { label: 'JSON', icon: '{ }', desc: t('export.json.desc'), tooltip: 'Exporte le projet actif au format JSON. Ce fichier peut être réimporté dans Gantt Planner pour restaurer toutes les tâches, ressources et paramètres.', action: () => this._exportJSON() },
@@ -2663,6 +2679,7 @@ class App {
         });
 
         document.body.appendChild(dd);
+        this._placerPanneau(btn, dd);
         const close = () => { dd.remove(); document.removeEventListener('click', close); };
         setTimeout(() => document.addEventListener('click', close), 0);
     }
@@ -4955,13 +4972,10 @@ thead{display:table-header-group}
         this._updateSyncStatus();
 
         const btn  = $('#syncStatusBtn');
-        const rect = btn.getBoundingClientRect();
 
         const panel = document.createElement('div');
         panel.id = 'syncStatusPanel';
         panel.className = 'notif-panel';
-        panel.style.right = (window.innerWidth - rect.right) + 'px';
-        panel.style.top = (rect.bottom + 6) + 'px';
         panel.addEventListener('click', (e) => e.stopPropagation());
 
         const errors = store.getSyncErrors ? store.getSyncErrors(20) : [];
@@ -4999,6 +5013,7 @@ thead{display:table-header-group}
         }
 
         document.body.appendChild(panel);
+        this._placerPanneau(btn, panel, 6);
     }
 
     _toggleNotifPanel() {
@@ -5006,13 +5021,10 @@ thead{display:table-header-group}
         if (existing) { existing.remove(); return; }
 
         const btn = $('#notifBtn');
-        const rect = btn.getBoundingClientRect();
 
         const panel = document.createElement('div');
         panel.id = 'notifPanel';
         panel.className = 'notif-panel';
-        panel.style.right = (window.innerWidth - rect.right) + 'px';
-        panel.style.top = (rect.bottom + 6) + 'px';
         panel.addEventListener('click', (e) => e.stopPropagation());
 
         // Header: title + "Tout supprimer" button
@@ -5127,6 +5139,7 @@ thead{display:table-header-group}
         }
 
         document.body.appendChild(panel);
+        this._placerPanneau(btn, panel, 6);
     }
 
     _showProjectSharedPopup(notifOrArray) {
@@ -6171,6 +6184,11 @@ tr:nth-child(even){background:#fafbfc}
         const project = store.getActiveProject();
         if (project) {
             nameEl.textContent = project.name;
+            /* Copie dans le sélecteur de la barre latérale ; repliée, la
+               barre n'en montre que l'icône : le nom passe en infobulle. */
+            const copie = $('.project-selector-nom');
+            if (copie) copie.textContent = project.name;
+            $('.project-selector')?.setAttribute('title', project.name);
         }
 
         // Bind double-click to rename (only once)
@@ -8461,6 +8479,7 @@ tr:nth-child(even){background:#fafbfc}
     _renderTrialBanner() {
         const existingBanner = document.getElementById('trialBanner');
         if (existingBanner) existingBanner.remove();
+        document.documentElement.style.removeProperty('--bandeau-essai');
 
         const info = store.getPlanInfo();
         const daysLeft = store.getTrialDaysLeft();
@@ -8505,9 +8524,9 @@ tr:nth-child(even){background:#fafbfc}
         banner.querySelector('.trial-banner-cta')?.addEventListener('click', () => this._showUpgradeModal('trial'));
 
         document.body.prepend(banner);
-        // Push header down to avoid overlap
-        const header = document.querySelector('.header');
-        if (header) header.style.top = banner.offsetHeight + 'px';
+        /* La page descend de la hauteur du bandeau (position fixe), pour
+           qu'il ne couvre ni la barre latérale ni le contenu. */
+        document.documentElement.style.setProperty('--bandeau-essai', banner.offsetHeight + 'px');
     }
 
     /* ---- Upgrade Modal ---- */

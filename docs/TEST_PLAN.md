@@ -370,6 +370,7 @@ A, B « Jean Dupont » ; C « jean dupont » ; D « Élodie Martin » ; E sans r
 | 12 | Numérotation WBS | Phase dont le premier enfant précède une tâche racine ; tâche ordinaire avec un enfant ; onze enfants sous une phase ; trois niveaux | Codes 1, 2, 2.1… dans l'ordre de l'arbre du Gantt ; rang à partir de 1 (1.10, 1.11) ; 2.1.1 au troisième niveau ; aucune tâche hors de l'arbre numérotée (`wbs-numerotation.spec.js`) | |
 | 13 | Code WBS au Gantt et au Tableau | Phase A ⊃ A1…A11 ; B ⊃ B1 ⊃ B1a | Chaque ligne du Gantt porte son code (A11 « 1.11 », B1a « 2.1.1 »), hors du nom ; colonne « WBS » au Tableau, triée en ordre naturel ; une recherche ne renumérote pas ; Réglages > Général masque le code du Gantt, pas la colonne ; code masqué à 375 px (`wbs-code-listes.spec.js`) | |
 | 14 | Icône des conflits | Fenêtre de 2 000 puis 1 100 px, des conflits de contraintes | Le bouton des conflits garde son icône « ⚠ » quand son texte est masqué (`bouton-conflits-icone.spec.js`) | |
+| 15 | Barre latérale | Fenêtre de 1 600 px, puis de 1 280 px | Les vues empilées dans une barre à gauche du contenu, le rail d'actions entre la barre et le contenu, l'onglet actif soudé au rail ; repliée à 1 280 px, icônes seules ; le nom du projet et la recherche au-dessus du contenu dans les deux cas ; les panneaux (date d'état, baseline, export, notifications) s'ouvrent à droite de la barre (`barre-laterale.spec.js`) | |
 ---
 
 ### C2. Vue Tableau (Table/Kanban)

@@ -1,82 +1,520 @@
 /* ========================================
-   LAYOUT - HEADER, TOOLBAR, MAIN, FOOTER
+   LAYOUT - BARRE LATÉRALE, CONTENU, NAVIGATION DU BAS
    ======================================== */
 
-/* ---- Header ---- */
-.header {
-    position: sticky;
-    top: 0;
-    z-index: var(--z-sticky);
-    height: var(--header-height);
-    min-height: var(--header-height);
-    background: var(--bg-base);
-    border-bottom: 1px solid var(--border-default);
+/* ---- Barre latérale ----
+   Maquette validée le 15/12/2026. À gauche, la partie colorée
+   (.barre-panneau) porte le projet, les vues, les actions du projet et le
+   compte ; à sa droite, le rail (.toolbar-actions) porte les actions de la
+   vue. L'onglet actif s'étend jusqu'au bord de la partie colorée et prend
+   le fond du cadre : il fait corps avec le rail. Sous 1 440 px, la barre
+   se replie d'elle-même : icônes seules, noms et infobulles pour les
+   libellés (barre-outils-noms.spec.js). */
+:root {
+    --barre-largeur: 240px;
+    --barre-largeur-repliee: 60px;
+    --barre-retrait: 10px;
+    --barre-haut: #1E1B4B;
+    --barre-bas: #4F46E5;
+    --barre-texte: #FFFFFF;
+    --barre-texte-doux: #C7D2FE;
+    --barre-section: #A5B4FC;
+    --barre-actif-texte: #312E81;
+    --barre-voile: rgba(255, 255, 255, 0.10);
+    --barre-item-hauteur: clamp(32px, 4.6vh, 40px);
+    --bandeau-essai: 0px;
+}
+
+[data-theme="dark"] {
+    --barre-actif-texte: #E0E7FF;
+}
+
+.app-shell {
     display: flex;
-    align-items: center;
-    flex-wrap: nowrap;
-    overflow: hidden;
-    padding: 0 var(--space-5) 0 var(--space-2);
-    gap: var(--space-4);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
+    gap: 12px;
+    height: calc(100vh - var(--bandeau-essai));
+    margin-top: var(--bandeau-essai);
+    padding: 12px 0 12px 12px;
+    box-sizing: border-box;
+}
+
+.toolbar {
+    flex: 0 0 auto;
+    display: flex;
+    gap: 4px;
+    padding: 6px;
+    border-radius: 28px;
+    background: var(--bg-base);
+    border: 1px solid var(--border-subtle);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 18px 40px -28px rgba(15, 23, 42, 0.35);
     transition: background var(--transition-base), border-color var(--transition-base);
+}
+
+.barre-panneau {
+    position: relative;
+    width: var(--barre-largeur);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px var(--barre-retrait);
+    border-radius: 22px;
+    background: linear-gradient(165deg, var(--barre-haut) 0%, var(--barre-bas) 100%);
+    color: var(--barre-texte);
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+
+.barre-panneau::-webkit-scrollbar {
+    display: none;
+}
+
+.barre-tete {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 4px;
 }
 
 .logo {
     display: flex;
     align-items: center;
     gap: var(--space-2);
+    height: 32px;
+    padding: 0 6px;
     font-weight: var(--font-weight-bold);
     font-size: var(--font-size-lg);
-    color: var(--color-primary);
+    color: var(--barre-texte);
     user-select: none;
+    overflow: hidden;
 }
 
+/* Le logo Gantly en blanc sur la partie colorée. */
 .logo-icon {
-    width: 220px;
-    height: 56px;
-    background: url('../assets/Logo%20Gantly.png') center/auto 24px no-repeat;
+    width: 112px;
+    height: 24px;
+    flex: 0 0 auto;
+    background: url('../assets/Logo%20Gantly.png') left center / auto 24px no-repeat;
+    filter: brightness(0) invert(1);
 }
 
+/* Un logo choisi par l'utilisateur garde ses couleurs : sur fond blanc. */
 .logo-img {
-    height: 32px;
-    max-width: 120px;
+    height: 28px;
+    max-width: 150px;
     object-fit: contain;
+    padding: 2px 6px;
+    background: #FFFFFF;
     border-radius: var(--radius-sm);
+}
+
+.logo span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .project-selector {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-    background: var(--bg-subtle);
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-md);
+    gap: 8px;
+    height: var(--barre-item-hauteur);
+    padding: 0 10px;
+    background: var(--barre-voile);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 12px;
+    color: var(--barre-texte);
     cursor: pointer;
-    transition: all var(--transition-fast);
     font-family: var(--font-sans);
+    text-align: left;
+    transition: background var(--transition-fast);
 }
 
 .project-selector:hover {
-    background: var(--bg-muted);
-    border-color: var(--border-strong);
-}
-
-.project-name {
-    font-weight: var(--font-weight-semibold);
-    color: var(--text-primary);
-    font-size: var(--font-size-sm);
+    background: rgba(255, 255, 255, 0.16);
 }
 
 .project-selector svg {
     width: 16px;
     height: 16px;
-    color: var(--text-muted);
+    flex: 0 0 16px;
+    color: var(--barre-texte-doux);
 }
 
-.header-spacer {
+.project-selector .project-selector-icone {
+    width: 18px;
+    height: 18px;
+    flex-basis: 18px;
+    color: var(--barre-texte);
+}
+
+.project-selector-nom {
     flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
+.barre-section {
+    padding: 8px 10px 2px;
+    font-size: 11px;
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--barre-section);
+    white-space: nowrap;
+}
+
+/* ---- Les vues ---- */
+.tabs {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.tab {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: var(--barre-item-hauteur);
+    padding: 0 10px;
+    font-family: var(--font-sans);
+    font-weight: var(--font-weight-medium);
+    font-size: var(--font-size-sm);
+    color: var(--barre-texte-doux);
+    cursor: pointer;
+    border: none;
+    border-radius: 12px;
+    background: transparent;
+    transition: background var(--transition-fast), color var(--transition-fast);
+    white-space: nowrap;
+    flex-shrink: 0;
+    text-align: left;
+}
+
+.tab:hover {
+    color: var(--barre-texte);
+    background: var(--barre-voile);
+}
+
+/* L'onglet actif : jusqu'au bord de la partie colorée, du fond du cadre,
+   et deux coins rentrants qui le soudent au rail. */
+.tab.active {
+    margin-right: calc(-1 * var(--barre-retrait));
+    border-radius: 12px 0 0 12px;
+    background: var(--bg-base);
+    color: var(--barre-actif-texte);
+    font-weight: var(--font-weight-semibold);
+}
+
+.tab.active::before,
+.tab.active::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    width: 12px;
+    height: 12px;
+    pointer-events: none;
+}
+
+.tab.active::before {
+    top: -12px;
+    background: radial-gradient(circle at 0 0, transparent 11.5px, var(--bg-base) 12px);
+}
+
+.tab.active::after {
+    bottom: -12px;
+    background: radial-gradient(circle at 0 100%, transparent 11.5px, var(--bg-base) 12px);
+}
+
+.tab svg {
+    width: 20px;
+    height: 20px;
+    flex: 0 0 20px;
+}
+
+/* ---- Les actions du projet ---- */
+.barre-projet {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.barre-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: var(--barre-item-hauteur);
+    padding: 0 10px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--barre-texte-doux);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    cursor: pointer;
+    white-space: nowrap;
+    text-align: left;
+    transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.barre-item:hover {
+    background: var(--barre-voile);
+    color: var(--barre-texte);
+}
+
+.barre-item svg {
+    width: 20px;
+    height: 20px;
+    flex: 0 0 20px;
+}
+
+.barre-item .notif-badge {
+    top: 2px;
+    left: 22px;
+    right: auto;
+}
+
+/* ---- Le compte ---- */
+.barre-pied {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-top: 8px;
+}
+
+.barre-pied .avatar {
+    flex: 0 0 auto;
+    width: 36px;
+    height: 36px;
+}
+
+.barre-utilisateur {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--font-size-xs);
+    color: var(--barre-texte-doux);
+}
+
+.barre-icone {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--barre-texte-doux);
+    cursor: pointer;
+    transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.barre-icone:hover {
+    background: var(--barre-voile);
+    color: var(--barre-texte);
+}
+
+.barre-icone svg {
+    width: 18px;
+    height: 18px;
+}
+
+/* ---- Le rail : les actions de la vue, en icônes ----
+   Un libellé masqué garde son nom et son infobulle ; une icône en span
+   aria-hidden (le « ⚠ » des conflits) reste visible
+   (bouton-conflits-icone.spec.js). */
+.toolbar-actions {
+    width: 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+
+.toolbar-actions::-webkit-scrollbar {
+    display: none;
+}
+
+/* Les boutons DU RAIL seulement : les panneaux de la baseline et de la date
+   d'état sont dans le rail, et leurs propres boutons gardent leur forme. */
+.toolbar-actions > .btn,
+.toolbar-actions > .icon-btn,
+.toolbar-actions > .undo-redo-group > .icon-btn,
+.toolbar-actions > .baseline-wrap > .btn,
+.toolbar-actions > .date-etat-wrap > .btn {
+    width: 40px;
+    height: 40px;
+    flex: 0 0 auto;
+    padding: 0;
+    justify-content: center;
+    border-radius: 12px;
+}
+
+.toolbar-actions > .btn > span:not([aria-hidden="true"]),
+.toolbar-actions > .baseline-wrap > .btn > span:not([aria-hidden="true"]),
+.toolbar-actions > .date-etat-wrap > .btn > span:not([aria-hidden="true"]) {
+    display: none;
+}
+
+.toolbar-actions > .btn-secondary,
+.toolbar-actions > .baseline-wrap > .btn-secondary,
+.toolbar-actions > .date-etat-wrap > .btn-secondary {
+    background: transparent;
+    border-color: transparent;
+    color: var(--text-secondary);
+}
+
+.toolbar-actions > .btn-secondary:hover,
+.toolbar-actions > .baseline-wrap > .btn-secondary:hover,
+.toolbar-actions > .date-etat-wrap > .btn-secondary:hover {
+    background: var(--color-primary-light);
+    color: var(--color-primary-dark);
+}
+
+.toolbar-actions > .undo-redo-group {
+    flex-direction: column;
+    gap: 4px;
+}
+
+.toolbar-actions > .undo-redo-group,
+.toolbar-actions > #criticalPathBtn,
+.toolbar-actions > .zoom-controls {
+    margin-top: 6px;
+}
+
+.toolbar-actions > .zoom-controls {
+    flex-direction: column;
+    gap: 2px;
+    border-radius: 12px;
+}
+
+.toolbar-actions > .zoom-controls > .zoom-btn {
+    width: 32px;
+    height: 30px;
+}
+
+/* Le libellé du zoom reste annoncé (aria-live), sans place dans le rail. */
+.zoom-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* « Lecture seule » : l'icône seule dans le rail ; le texte reste lu. */
+.toolbar-actions #viewerBadge {
+    font-size: 0 !important;
+    gap: 0 !important;
+    padding: 8px !important;
+}
+
+/* ---- Repliée sous 1 440 px : icônes seules ---- */
+@media (max-width: 1439px) and (min-width: 769px) {
+    .barre-panneau {
+        --barre-retrait: 8px;
+        width: var(--barre-largeur-repliee);
+    }
+
+    .logo {
+        padding: 0;
+        justify-content: center;
+    }
+
+    .logo-icon {
+        width: 30px;
+    }
+
+    .logo span,
+    .tab span,
+    .barre-item span[data-i18n],
+    .barre-libelle,
+    .project-selector-nom,
+    .project-selector > svg:last-child,
+    .barre-utilisateur {
+        display: none;
+    }
+
+    .tab,
+    .barre-item,
+    .project-selector {
+        justify-content: center;
+        padding: 0;
+    }
+
+    .barre-section {
+        height: 1px;
+        margin: 6px 6px;
+        padding: 0;
+        font-size: 0;
+        background: rgba(255, 255, 255, 0.16);
+    }
+
+    .barre-item .notif-badge {
+        left: auto;
+        right: 2px;
+    }
+
+    .barre-pied {
+        flex-direction: column;
+    }
+}
+
+/* ---- Le contenu ---- */
+.main-container {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    /* Changed from overflow: hidden to prevent clipping dropdowns */
+    overflow: clip;  /* Clips but doesn't affect absolutely positioned elements */
+}
+
+/* Le nom du projet et la recherche, au-dessus du contenu : visibles que la
+   barre soit repliée ou non. */
+.contenu-tete {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    min-height: 40px;
+    padding: 2px var(--space-5) 10px 4px;
+}
+
+.contenu-titre {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.project-name {
+    font: inherit;
+    color: inherit;
 }
 
 .search-box {
@@ -84,10 +522,10 @@
     align-items: center;
     gap: var(--space-2);
     padding: var(--space-2) var(--space-3);
-    background: var(--bg-subtle);
+    background: var(--bg-base);
     border: 1px solid var(--border-default);
     border-radius: var(--radius-md);
-    width: 240px;
+    width: 260px;
     transition: all var(--transition-fast);
 }
 
@@ -116,92 +554,6 @@
 
 .search-box input::placeholder {
     color: var(--text-muted);
-}
-
-.header-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-}
-
-/* ---- Toolbar ---- */
-.toolbar {
-    background: var(--bg-base);
-    border-bottom: 1px solid var(--border-default);
-    padding: 0 var(--space-5);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    transition: background var(--transition-base), border-color var(--transition-base);
-    overflow-x: auto;
-
-}
-
-.toolbar::-webkit-scrollbar {
-    height: 0;
-    display: none;
-}
-
-.toolbar {
-    scrollbar-width: none;
-}
-
-.tabs {
-    display: flex;
-    gap: var(--space-1);
-    flex-shrink: 0;
-}
-
-.tab {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    /* 10 px sur les côtés, et non 16 : à 1 401 px, où les libellés des
-       onglets réapparaissent, la barre débordait (barre-outils-debordement). */
-    padding: var(--space-4) 10px;
-    font-family: var(--font-sans);
-    font-weight: var(--font-weight-medium);
-    font-size: var(--font-size-sm);
-    color: var(--text-secondary);
-    cursor: pointer;
-    border: none;
-    border-bottom: 2px solid transparent;
-    background: transparent;
-    transition: all var(--transition-fast);
-    white-space: nowrap;
-    flex-shrink: 0;
-}
-
-.tab:hover {
-    color: var(--text-primary);
-    background: var(--bg-subtle);
-}
-
-.tab.active {
-    color: var(--color-primary);
-    border-bottom-color: var(--color-primary);
-}
-
-.tab svg {
-    width: 18px;
-    height: 18px;
-}
-
-.toolbar-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    flex-shrink: 0;
-}
-
-/* ---- Main Container ---- */
-.main-container {
-    display: flex;
-    flex-direction: column;
-    height: calc(100vh - var(--header-height));
-    /* Changed from overflow: hidden to prevent clipping dropdowns */
-    overflow: clip;  /* Clips but doesn't affect absolutely positioned elements */
 }
 
 /* ---- Content Area ---- */
@@ -257,4 +609,3 @@
     width: 24px;
     height: 24px;
 }
-

@@ -33,12 +33,14 @@ test('le bouton des conflits garde son icône « ⚠ » quand les libellés sont
     for (const largeur of [2000, 1100]) {
         await page.setViewportSize({ width: largeur, height: 800 });
         /* DISCRIMINANTS — le bouton est affiché, son icône est bien « ⚠ »,
-           et les libellés SONT masqués à cette largeur : celui
-           d'« Exporter », et le texte du bouton lui-même. Ferme « la règle
-           ne s'applique pas ici, le test ne mesure rien ». */
+           et les libellés SONT masqués à cette largeur : celui de « Chemin
+           critique », voisin du bouton dans le rail, et le texte du bouton
+           lui-même. Ferme « la règle ne s'applique pas ici, le test ne
+           mesure rien ». (Le voisin était « Exporter » jusqu'à la barre
+           latérale : sorti du rail, son libellé se lit barre dépliée.) */
         await expect(bouton, `bouton affiché à ${largeur} px`).toBeVisible();
         await expect(icone, 'l\'icône du bouton').toHaveText('⚠');
-        await expect(page.locator('#exportBtn span[data-i18n]'), `libellé d'« Exporter » masqué à ${largeur} px`).toBeHidden();
+        await expect(page.locator('#criticalPathBtn span[data-i18n]'), `libellé de « Chemin critique » masqué à ${largeur} px`).toBeHidden();
         await expect(bouton.locator('.conflits-btn-texte'), `texte du bouton masqué à ${largeur} px`).toBeHidden();
 
         // --- L'ASSERTION CENTRALE ---
