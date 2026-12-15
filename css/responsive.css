@@ -19,13 +19,6 @@
    notifications, « Nouvelle tâche », compte. Les vues passent dans la
    navigation du bas. */
 @media (max-width: 768px) {
-    /* Six vues dans la navigation du bas : boutons resserrés, libellé de
-       10 px. Sans cela, elle débordait de 31 px à 320 px. */
-    .mobile-nav-item {
-        padding: 2px;
-        font-size: 10px;
-    }
-
     /* Le code WBS cède la place au nom sur mobile. */
     .task-wbs {
         display: none;
@@ -221,9 +214,11 @@
         display: block;
     }
 
+    /* La pilule des vues flotte au-dessus du bas : 64 px, plus 12 px de
+       marge, plus la zone sûre de l'écran. */
     .main-container {
         height: auto;
-        padding-bottom: 70px;
+        padding-bottom: calc(88px + env(safe-area-inset-bottom));
     }
 
     :root {
