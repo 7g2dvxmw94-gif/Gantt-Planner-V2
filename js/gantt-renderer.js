@@ -89,6 +89,22 @@ class GanttRenderer {
         this._scrollToToday();
     }
 
+    /** Marges et bordures horizontales du conteneur de la grille, lues sur
+     *  la page (elles changent sur téléphone, css/responsive.css).
+     *  bordsDansLaLargeur : ce que min-width doit ajouter pour que la grille
+     *  tienne entière dans le conteneur — ses bordures en border-box, rien
+     *  sinon. */
+    _autourDeLaGrille() {
+        const s = getComputedStyle(this._container);
+        const px = (v) => parseFloat(v) || 0;
+        const bords = px(s.borderLeftWidth) + px(s.borderRightWidth);
+        return {
+            marges: px(s.marginLeft) + px(s.marginRight),
+            bords,
+            bordsDansLaLargeur: s.boxSizing === 'border-box' ? bords : 0,
+        };
+    }
+
     _scrollToToday() {
         const wrapper = this._scrollWrapper;
         if (!wrapper) return;
@@ -137,6 +153,14 @@ class GanttRenderer {
         // Calculate day columns for positioning
         this._dayColumns = getDaysBetween(this._timelineRange.start, this._timelineRange.end);
 
+        /* Ce qui entoure la grille dans le cadre : les marges du conteneur
+           (.gantt-container, margin: var(--space-5)) et ses bordures. La
+           grille ne dispose que de la largeur du cadre MOINS tout cela ; et
+           min-width, en border-box, compte les bordures. Sans cela, en zoom
+           Mois, le conteneur recevait toute la largeur du cadre, plus ses
+           marges : le cadre défilait de 48 px (gantt-mois-debord.spec.js). */
+        const autour = this._autourDeLaGrille();
+
         // Calculate total timeline width for horizontal scrolling
         if (this._zoomLevel === 'month' || this._zoomLevel === 'quarter') {
             const months = getMonthsBetween(this._timelineRange.start, this._timelineRange.end);
@@ -144,7 +168,7 @@ class GanttRenderer {
             // Fill available viewport width: expand columns to avoid empty space
             const taskColWidth = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--gantt-task-col-width')) || 280;
             const wrapper = this._container.closest('.gantt-wrapper');
-            const availableWidth = wrapper ? wrapper.clientWidth - taskColWidth : 0;
+            const availableWidth = wrapper ? wrapper.clientWidth - autour.marges - autour.bords - taskColWidth : 0;
             const dynamicColWidth = months.length > 0 ? Math.floor(availableWidth / months.length) : minColWidth;
             this._effectiveColWidth = Math.max(minColWidth, dynamicColWidth);
             this._timelineWidth = months.length * this._effectiveColWidth;
@@ -184,7 +208,7 @@ class GanttRenderer {
             this._renderedRange = { start: -1, end: -1 };
             // Set min-width before first virtual update
             const taskColWidth = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--gantt-task-col-width')) || 280;
-            this._container.style.minWidth = (this._timelineWidth + taskColWidth) + 'px';
+            this._container.style.minWidth = (this._timelineWidth + taskColWidth + autour.bordsDansLaLargeur) + 'px';
             this._container.appendChild(body);
             this._updateVirtualRows();
             // Render dependency arrows
@@ -202,7 +226,7 @@ class GanttRenderer {
 
         // Set min-width on container so the timeline never collapses when rows are filtered
         const taskColWidth = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--gantt-task-col-width')) || 280;
-        this._container.style.minWidth = (this._timelineWidth + taskColWidth) + 'px';
+        this._container.style.minWidth = (this._timelineWidth + taskColWidth + autour.bordsDansLaLargeur) + 'px';
 
         this._container.appendChild(body);
 

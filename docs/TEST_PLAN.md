@@ -502,6 +502,7 @@ A, B « Jean Dupont » ; C « jean dupont » ; D « Élodie Martin » ; E sans r
 | 6 | Affichage | Vérifier les colonnes | Colonnes mois visibles | |
 | 7 | Trimestre | Cliquer "Trimestre" | Granularité au trimestre | |
 | 8 | Affichage | Vérifier les colonnes | Colonnes trimestre visibles | |
+| 9 | Projet court, sans défilement | Projet d'une tâche sur un mois, zoom Mois puis Trimestre, fenêtre de 1 600 px | Le cadre du Gantt ne défile pas horizontalement ; la grille va jusqu'au bord droit du Gantt, à l'arrondi des colonnes près (`gantt-mois-debord.spec.js`) | |
 
 ---
 
