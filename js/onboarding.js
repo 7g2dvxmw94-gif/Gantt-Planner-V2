@@ -134,6 +134,17 @@ class Onboarding {
 
             requestAnimationFrame(() => {
                 const ttRect = tt.getBoundingClientRect();
+                /* Cible dans la barre latérale (ordinateur) : la bulle
+                   s'ouvre à droite de la barre, centrée sur sa cible.
+                   Dessous, elle couvrait la barre elle-même. */
+                const barre = window.innerWidth > 768 ? target.closest('.toolbar') : null;
+                if (barre) {
+                    tt.style.left = (barre.getBoundingClientRect().right + 16) + 'px';
+                    const haut = rect.top + rect.height / 2 - ttRect.height / 2;
+                    tt.style.top = Math.max(12, Math.min(haut, window.innerHeight - ttRect.height - 12)) + 'px';
+                    nextBtn.focus();
+                    return;
+                }
                 let left = rect.left + rect.width / 2 - ttRect.width / 2;
                 left = Math.max(12, Math.min(left, window.innerWidth - ttRect.width - 12));
                 tt.style.left = left + 'px';

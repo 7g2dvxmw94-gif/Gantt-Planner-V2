@@ -136,7 +136,10 @@ test('les assignés d’une tâche survivent au réimport', async ({ page }) => 
         mimeType: 'application/json',
         buffer: readFileSync(filePath),
     });
-    await expect(page.locator('#toastContainer .toast', { hasText: `"${projectName}"` }))
+    /* « importé », et non le nom seul : le toast de création du projet
+       (« "…" créé », 3 s à l'écran) porte le même nom, et pouvait laisser
+       recharger avant que l'import n'ait rien écrit (run 49532674212). */
+    await expect(page.locator('#toastContainer .toast', { hasText: `"${projectName}" importé` }))
         .toBeVisible({ timeout: 10_000 });
 
     // La copie importée devient active ; le filet de nettoyage ne la
