@@ -604,46 +604,99 @@ body[data-app-ready="true"] .tab.active {
 }
 
 
-/* ---- Mobile Bottom Nav ---- */
+/* ---- Téléphone : les vues dans une pilule ----
+   Sous 769 px (css/responsive.css l'affiche), une pilule indigo flotte
+   au-dessus du bas de l'écran : icônes seules, chaque bouton gardant son
+   nom (aria-label), et un cercle du fond du cadre glisse sous la vue
+   active, comme la pastille de la barre. */
 .mobile-nav {
     display: none;
     position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: var(--bg-base);
-    border-top: 1px solid var(--border-default);
-    padding: var(--space-2) var(--space-4);
-    padding-bottom: calc(var(--space-2) + env(safe-area-inset-bottom));
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    padding: 8px;
+    border-radius: 32px;
+    background: linear-gradient(165deg, var(--barre-haut) 0%, var(--barre-bas) 100%);
+    box-shadow: 0 18px 40px -18px rgba(30, 27, 75, 0.55);
     z-index: var(--z-sticky);
 }
 
+/* Six boutons de même largeur (un par vue : wbs-organigramme.spec.js) ;
+   le cercle prend la largeur d'une case, 48 px au plus. Les pourcentages
+   de ces variables se lisent sur la largeur de la liste, là où elles
+   servent (left, width). */
 .mobile-nav-items {
+    --nav-ecart: 4px;
+    --nav-nombre: 6;
+    --nav-case: calc((100% - (var(--nav-nombre) - 1) * var(--nav-ecart)) / var(--nav-nombre));
+    --nav-cercle: min(48px, var(--nav-case));
+    position: relative;
     display: flex;
-    justify-content: space-around;
+    gap: var(--nav-ecart);
 }
 
 .mobile-nav-item {
+    position: relative;
+    z-index: 1;
+    flex: 1 1 0;
+    min-width: 0;
+    height: 48px;
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: var(--space-1);
-    padding: var(--space-2);
-    color: var(--text-muted);
-    font-size: var(--font-size-xs);
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--barre-texte-doux);
     cursor: pointer;
     transition: color var(--transition-fast);
-    border: none;
-    background: none;
-    font-family: var(--font-sans);
 }
 
-.mobile-nav-item:hover,
+.mobile-nav-item span {
+    display: none;
+}
+
+.mobile-nav-item:hover {
+    color: var(--barre-texte);
+}
+
 .mobile-nav-item.active {
-    color: var(--color-primary);
+    color: var(--barre-actif-texte);
 }
 
 .mobile-nav-item svg {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
 }
+
+.mobile-nav-cercle {
+    position: absolute;
+    top: 50%;
+    left: calc(var(--nav-rang, 0) * (var(--nav-case) + var(--nav-ecart)) + (var(--nav-case) - var(--nav-cercle)) / 2);
+    width: var(--nav-cercle);
+    aspect-ratio: 1;
+    border-radius: 999px;
+    background: var(--bg-base);
+    box-shadow: 0 6px 16px -8px rgba(15, 23, 42, 0.5);
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+/* Il glisse, mais pas au chargement. */
+body[data-app-ready="true"] .mobile-nav-cercle {
+    transition: left 480ms cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+.mobile-nav-items:not(:has(> .mobile-nav-item.active)) > .mobile-nav-cercle {
+    visibility: hidden;
+}
+
+/* Le rang du bouton actif (le cercle est un span : :nth-of-type ne le
+   compte pas). Une vue de plus, une ligne de plus, et --nav-nombre. */
+.mobile-nav-items:has(> .mobile-nav-item.active:nth-of-type(2)) { --nav-rang: 1; }
+.mobile-nav-items:has(> .mobile-nav-item.active:nth-of-type(3)) { --nav-rang: 2; }
+.mobile-nav-items:has(> .mobile-nav-item.active:nth-of-type(4)) { --nav-rang: 3; }
+.mobile-nav-items:has(> .mobile-nav-item.active:nth-of-type(5)) { --nav-rang: 4; }
+.mobile-nav-items:has(> .mobile-nav-item.active:nth-of-type(6)) { --nav-rang: 5; }
