@@ -188,7 +188,12 @@ test('réimporter un export JSON conserve le décalage des liens', async ({ page
         .toEqual([{ taskId: tacheA.id, type: 'FS', lag: -2 }]);
 
     await importer(page, exportProjet, 'export.json');
-    await expect(page.locator('#toastContainer .toast', { hasText: `"${noms.projet}"` }))
+    /* « importé », et non le nom seul : le toast de création du projet
+       (« "…" créé », 3 s à l'écran) porte le même nom. Le nom seul pouvait
+       le trouver encore affiché et laisser recharger avant que l'import
+       n'ait rien écrit (run 49532674212 : aucune écriture entre l'export
+       et le rechargement). */
+    await expect(page.locator('#toastContainer .toast', { hasText: `"${noms.projet}" importé` }))
         .toBeVisible({ timeout: 10_000 });
 
     await verifierCopie(page, noms, idOriginal);
