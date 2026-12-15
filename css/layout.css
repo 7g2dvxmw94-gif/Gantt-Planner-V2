@@ -513,6 +513,23 @@ body[data-app-ready="true"] .tab.active {
     padding: 8px !important;
 }
 
+/* ---- Le rail de chaque vue ----
+   Option retenue le 15/12/2026 (« allégée ») : rien ne change de place,
+   chaque vue garde seulement ce qui y agit. _switchView() pose data-vue
+   sur <body>. Ces règles ne font que MASQUER (d'où !important : certains
+   boutons reçoivent un display en ligne du JavaScript, pour le rôle
+   lecteur par exemple) ; elles ne montrent jamais rien.
+     Partout : Nouvelle tâche, Annuler, Rétablir, DCMA, conflits ;
+     Timeline et Tableau : chemin critique, baseline (le Tableau surligne
+     les tâches critiques et montre les écarts à la baseline) ;
+     Timeline seule : date d'état, zoom (barre-rail-vues.spec.js). */
+body:not([data-vue="timeline"]):not([data-vue="board"]) .toolbar-actions > #criticalPathBtn,
+body:not([data-vue="timeline"]):not([data-vue="board"]) .toolbar-actions > .baseline-wrap,
+body:not([data-vue="timeline"]) .toolbar-actions > .date-etat-wrap,
+body:not([data-vue="timeline"]) .toolbar-actions > .zoom-controls {
+    display: none !important;
+}
+
 /* ---- Repliée : icônes seules ----
    Les règles sont dans css/barre-repliee.css, appliquée par son media :
    d'elle-même sous 1 440 px, ou à la demande (js/barre-repli.js). */
