@@ -7749,22 +7749,13 @@ tr:nth-child(even){background:#fafbfc}
         ], t('filter.all.m'));
         filterBar.appendChild(statusGroup);
 
-        // Separator
-        filterBar.appendChild(this._createFilterSep());
-
         // Assignee filter (multi-select)
         const assigneeGroup = this._createMultiFilterGroup(t('filter.assignee'), 'filterAssignee', this._getAssigneeOptions(), t('filter.all.f'));
         filterBar.appendChild(assigneeGroup);
 
-        // Separator
-        filterBar.appendChild(this._createFilterSep());
-
         // Phase filter (multi-select)
         const phaseGroup = this._createMultiFilterGroup(t('filter.phase'), 'filterPhase', this._getPhaseOptions(), t('filter.all.f'));
         filterBar.appendChild(phaseGroup);
-
-        // Separator
-        filterBar.appendChild(this._createFilterSep());
 
         // Priority filter (multi-select)
         const priorityGroup = this._createMultiFilterGroup(t('filter.priority'), 'filterPriority', [
@@ -7773,9 +7764,6 @@ tr:nth-child(even){background:#fafbfc}
             { value: 'low', label: t('task.priority.low') },
         ], t('filter.all.f'));
         filterBar.appendChild(priorityGroup);
-
-        // Separator
-        filterBar.appendChild(this._createFilterSep());
 
         // Date range
         const dateGroup = document.createElement('div');
@@ -7811,11 +7799,6 @@ tr:nth-child(even){background:#fafbfc}
         dateInputs.appendChild(dateEnd);
         dateGroup.appendChild(dateInputs);
         filterBar.appendChild(dateGroup);
-
-        // Spacer
-        const spacer = document.createElement('div');
-        spacer.className = 'filter-spacer';
-        filterBar.appendChild(spacer);
 
         // Reset button
         const resetBtn = document.createElement('button');
@@ -7936,12 +7919,6 @@ tr:nth-child(even){background:#fafbfc}
         [...checkboxes].filter(cb => !cb.checked).forEach(cb => cb.parentElement.classList.remove('selected'));
 
         this._applyFilters();
-    }
-
-    _createFilterSep() {
-        const sep = document.createElement('div');
-        sep.className = 'filter-sep';
-        return sep;
     }
 
     _getPhaseOptions() {

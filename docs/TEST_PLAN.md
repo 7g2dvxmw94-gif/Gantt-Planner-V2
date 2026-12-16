@@ -552,6 +552,7 @@ A, B « Jean Dupont » ; C « jean dupont » ; D « Élodie Martin » ; E sans r
 | 7 | Sélection | Cocher "Haute" | Tâches hautes priorité | |
 | 8 | Multi-filtres | Appliquer 2+ filtres | Intersection des résultats | |
 | 9 | Réinitialisation | Cliquer "Réinitialiser" | Tous les filtres enlevés | |
+| 10 | Largeur | Faire varier la fenêtre de 769 à 2 600 px | Aucun filtre coupé à droite ; barre en carte arrondie, décollée du bord droit | |
 
 ---
 

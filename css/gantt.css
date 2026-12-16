@@ -1621,24 +1621,25 @@ tr.critical-path:hover {
    ADVANCED FILTER BAR
    ======================================== */
 
+/* La barre des filtres est une carte, alignée sur la tête du contenu : le
+   titre à gauche (4 px), la recherche à droite (--space-5). Ce qui ne
+   tient pas sur une ligne passe à la suivante, si bien qu'aucun filtre
+   n'est coupé. Sur téléphone, elle garde une seule ligne, qu'on fait
+   défiler du doigt (css/responsive.css). */
 .filter-bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-5);
+    gap: var(--space-2) var(--space-4);
+    margin: 0 var(--space-5) 0 4px;
+    padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
     background: var(--bg-base);
-    border-bottom: 1px solid var(--border-subtle);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-sm);
     flex-shrink: 0;
-    overflow-x: auto;
-    overflow-y: visible;
     position: relative;
     z-index: 100;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-}
-
-.filter-bar::-webkit-scrollbar {
-    display: none;
 }
 
 .filter-bar-icon {
@@ -1662,13 +1663,6 @@ tr.critical-path:hover {
     white-space: nowrap;
     text-transform: uppercase;
     letter-spacing: 0.03em;
-}
-
-.filter-sep {
-    width: 1px;
-    height: 20px;
-    background: var(--border-subtle);
-    flex-shrink: 0;
 }
 
 .filter-select {
@@ -1815,11 +1809,9 @@ tr.critical-path:hover {
     box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.1);
 }
 
-.filter-spacer {
-    flex: 1;
-}
-
+/* Calé à droite de sa ligne, qu'il la partage ou non. */
 .filter-reset-btn {
+    margin-left: auto;
     display: flex;
     align-items: center;
     gap: var(--space-1);
