@@ -687,6 +687,11 @@ const I18N = {
         'filter.resetTooltip': 'Réinitialiser tous les filtres',
         'filter.dateStartTooltip': 'Les tâches terminées avant cette date seront masquées',
         'filter.dateEndTooltip': 'Les tâches commençant après cette date seront masquées',
+        'filter.period.from': 'Du',
+        'filter.period.to': 'Au',
+        'filter.period.clear': 'Effacer',
+        'filter.period.since': 'dès le {date}',
+        'filter.period.until': 'jusqu\'au {date}',
 
         // Project selector
         'project.noResult': 'Aucun projet trouvé',
@@ -1614,6 +1619,11 @@ const I18N = {
         'filter.resetTooltip': 'Reset all filters',
         'filter.dateStartTooltip': 'Tasks ending before this date will be hidden',
         'filter.dateEndTooltip': 'Tasks starting after this date will be hidden',
+        'filter.period.from': 'From',
+        'filter.period.to': 'To',
+        'filter.period.clear': 'Clear',
+        'filter.period.since': 'from {date}',
+        'filter.period.until': 'until {date}',
 
         // Project selector
         'project.noResult': 'No project found',

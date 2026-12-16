@@ -10,7 +10,7 @@ import { themeManager } from './theme.js';
 import { ganttRenderer, VIRTUAL_THRESHOLD } from './gantt-renderer.js';
 import { taskModal } from './task-modal.js';
 import { ganttInteractions } from './gantt-interactions.js';
-import { $, $$, debounce, formatDateISO, formatDateDisplay, ecartJoursOuvres, addDays, daysBetween, formatCurrency, formatRate, getCurrencySymbol, getCurrencyConfig, escapeHtml, syncLog, parseISO, isWorkingDay,
+import { $, $$, debounce, formatDateISO, formatDateDisplay, formatDateShort, ecartJoursOuvres, addDays, daysBetween, formatCurrency, formatRate, getCurrencySymbol, getCurrencyConfig, escapeHtml, syncLog, parseISO, isWorkingDay,
          createElement, formatDateChiffres, libelleContrainte, contrainteDe, datesReellesDe, responsableDe,
          regrouperParResponsable, avancementMoyen } from './utils.js';
 import { onboarding } from './onboarding.js';
@@ -7765,40 +7765,8 @@ tr:nth-child(even){background:#fafbfc}
         ], t('filter.all.f'));
         filterBar.appendChild(priorityGroup);
 
-        // Date range
-        const dateGroup = document.createElement('div');
-        dateGroup.className = 'filter-group';
-        const dateLabel = document.createElement('label');
-        dateLabel.className = 'filter-label';
-        dateLabel.textContent = t('filter.period');
-        dateGroup.appendChild(dateLabel);
-
-        const dateInputs = document.createElement('div');
-        dateInputs.className = 'filter-date-range';
-
-        const dateStart = document.createElement('input');
-        dateStart.type = 'date';
-        dateStart.className = 'filter-date';
-        dateStart.id = 'filterDateStart';
-        dateStart.title = t('filter.dateStartTooltip');
-        dateStart.addEventListener('change', () => this._applyFilters());
-
-        const dateSep = document.createElement('span');
-        dateSep.className = 'filter-date-sep';
-        dateSep.textContent = '→';
-
-        const dateEnd = document.createElement('input');
-        dateEnd.type = 'date';
-        dateEnd.className = 'filter-date';
-        dateEnd.id = 'filterDateEnd';
-        dateEnd.title = t('filter.dateEndTooltip');
-        dateEnd.addEventListener('change', () => this._applyFilters());
-
-        dateInputs.appendChild(dateStart);
-        dateInputs.appendChild(dateSep);
-        dateInputs.appendChild(dateEnd);
-        dateGroup.appendChild(dateInputs);
-        filterBar.appendChild(dateGroup);
+        // Période : une puce qui ouvre un menu avec les deux dates.
+        filterBar.appendChild(this._createPeriodFilterGroup());
 
         // Reset button
         const resetBtn = document.createElement('button');
@@ -7808,35 +7776,77 @@ tr:nth-child(even){background:#fafbfc}
         resetBtn.addEventListener('click', () => this._resetFilters());
         filterBar.appendChild(resetBtn);
 
+        // Sur téléphone, la barre défile : ce fondu, collé au bord droit,
+        // dit qu'il reste des filtres plus loin (css/responsive.css).
+        // Masqué ailleurs.
+        const fondu = document.createElement('span');
+        fondu.className = 'filter-bar-fondu';
+        fondu.setAttribute('aria-hidden', 'true');
+        filterBar.appendChild(fondu);
+
         // Close multi-filter dropdowns on outside click
         document.addEventListener('click', (e) => {
-            if (!e.target.closest('.filter-multi')) {
-                document.querySelectorAll('.filter-multi.open').forEach(el => {
-                    el.classList.remove('open');
-                    const dd = el.querySelector('.filter-multi-dropdown');
-                    if (dd) dd.style.display = 'none';
-                });
-            }
+            if (!e.target.closest('.filter-multi')) this._fermerMenusFiltres();
         });
 
         mainContainer.insertBefore(filterBar, content);
     }
 
+    /* Ferme tous les menus de filtre ouverts. */
+    _fermerMenusFiltres() {
+        document.querySelectorAll('.filter-multi.open').forEach(el => {
+            el.classList.remove('open');
+            el.querySelector('.filter-multi-toggle')?.setAttribute('aria-expanded', 'false');
+            const dd = el.querySelector('.filter-multi-dropdown');
+            if (dd) dd.style.display = 'none';
+        });
+    }
+
+    /* Ouvre ou ferme le menu d'une puce de filtre, sous la puce, sans
+       qu'il sorte de l'écran à droite. Les quatre filtres à cases et la
+       période passent tous par ici. Échap ferme le menu et rend la main
+       à la puce. */
+    _brancherMenuFiltre(wrapper, toggle) {
+        toggle.setAttribute('aria-haspopup', 'true');
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const etaitOuvert = wrapper.classList.contains('open');
+            this._fermerMenusFiltres();
+            if (etaitOuvert) return;
+            wrapper.classList.add('open');
+            toggle.setAttribute('aria-expanded', 'true');
+            const menu = wrapper.querySelector('.filter-multi-dropdown');
+            if (!menu) return;
+            const rect = toggle.getBoundingClientRect();
+            menu.style.display = 'block';
+            menu.style.top = (rect.bottom + 4) + 'px';
+            menu.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - menu.offsetWidth - 8)) + 'px';
+        });
+        wrapper.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape' || !wrapper.classList.contains('open')) return;
+            e.stopPropagation();
+            this._fermerMenusFiltres();
+            toggle.focus();
+        });
+    }
+
     _createMultiFilterGroup(labelText, filterId, options, allLabel) {
         const group = document.createElement('div');
         group.className = 'filter-group';
-        const label = document.createElement('label');
-        label.className = 'filter-label';
-        label.textContent = labelText;
-        group.appendChild(label);
 
         const wrapper = document.createElement('div');
         wrapper.className = 'filter-multi';
         wrapper.id = filterId;
 
+        // Le nom du filtre est dans la puce, devant sa valeur : « Statut Tous ».
         const toggle = document.createElement('button');
         toggle.type = 'button';
         toggle.className = 'filter-multi-toggle';
+        const nom = document.createElement('span');
+        nom.className = 'filter-multi-nom';
+        nom.textContent = labelText;
+        toggle.appendChild(nom);
         const toggleText = document.createElement('span');
         toggleText.className = 'filter-multi-toggle-text';
         toggleText.textContent = allLabel;
@@ -7847,6 +7857,7 @@ tr:nth-child(even){background:#fafbfc}
         toggle.appendChild(badge);
         const arrow = document.createElement('span');
         arrow.className = 'filter-multi-arrow';
+        arrow.setAttribute('aria-hidden', 'true');
         arrow.textContent = '▾';
         toggle.appendChild(arrow);
         wrapper.appendChild(toggle);
@@ -7870,31 +7881,103 @@ tr:nth-child(even){background:#fafbfc}
 
         wrapper.appendChild(dropdown);
         group.appendChild(wrapper);
-
-        toggle.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const isOpen = wrapper.classList.contains('open');
-
-            // Close all open dropdowns
-            document.querySelectorAll('.filter-multi.open').forEach(el => {
-                el.classList.remove('open');
-                const dd = el.querySelector('.filter-multi-dropdown');
-                if (dd) dd.style.display = 'none';
-            });
-
-            if (!isOpen) {
-                wrapper.classList.add('open');
-                const rect = toggle.getBoundingClientRect();
-                const dropdown = wrapper.querySelector('.filter-multi-dropdown');
-                if (dropdown) {
-                    dropdown.style.top     = (rect.bottom + 4) + 'px';
-                    dropdown.style.left    = rect.left + 'px';
-                    dropdown.style.display = 'block';
-                }
-            }
-        });
+        this._brancherMenuFiltre(wrapper, toggle);
 
         return group;
+    }
+
+    /* La période : une puce « Période » ouvre un menu avec les deux
+       dates, puis affiche la période choisie. Les deux champs gardent
+       leurs identifiants : _applyFilters et _resetFilters les lisent comme
+       avant. */
+    _createPeriodFilterGroup() {
+        const group = document.createElement('div');
+        group.className = 'filter-group';
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'filter-multi filter-periode';
+        wrapper.id = 'filterPeriod';
+
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'filter-multi-toggle';
+        toggle.innerHTML = '<svg class="filter-periode-icone" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
+        const nom = document.createElement('span');
+        nom.className = 'filter-multi-nom';
+        nom.textContent = t('filter.period');
+        toggle.appendChild(nom);
+        const valeur = document.createElement('span');
+        valeur.className = 'filter-multi-toggle-text';
+        toggle.appendChild(valeur);
+        const arrow = document.createElement('span');
+        arrow.className = 'filter-multi-arrow';
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = '▾';
+        toggle.appendChild(arrow);
+        wrapper.appendChild(toggle);
+
+        const menu = document.createElement('div');
+        menu.className = 'filter-multi-dropdown filter-periode-menu';
+        const grille = document.createElement('div');
+        grille.className = 'filter-periode-grille';
+        const champ = (id, libelle, infobulle) => {
+            const etiquette = document.createElement('label');
+            etiquette.htmlFor = id;
+            etiquette.textContent = libelle;
+            const input = document.createElement('input');
+            input.type = 'date';
+            input.className = 'filter-date';
+            input.id = id;
+            input.title = infobulle;
+            input.addEventListener('change', () => this._applyFilters());
+            grille.append(etiquette, input);
+        };
+        champ('filterDateStart', t('filter.period.from'), t('filter.dateStartTooltip'));
+        champ('filterDateEnd', t('filter.period.to'), t('filter.dateEndTooltip'));
+        const effacer = document.createElement('button');
+        effacer.type = 'button';
+        effacer.className = 'filter-periode-effacer';
+        effacer.textContent = t('filter.period.clear');
+        effacer.addEventListener('click', () => {
+            grille.querySelectorAll('input[type="date"]').forEach(i => { i.value = ''; });
+            this._applyFilters();
+        });
+        grille.appendChild(effacer);
+        menu.appendChild(grille);
+        wrapper.appendChild(menu);
+        group.appendChild(wrapper);
+        this._brancherMenuFiltre(wrapper, toggle);
+
+        return group;
+    }
+
+    /* Une puce est active quand son filtre retient quelque chose. C'est
+       la seule règle de l'état des puces : _applyFilters, _resetFilters et
+       _refreshPhaseFilter l'appellent après avoir changé this._filters. */
+    _majPucesFiltres() {
+        const multiples = { filterStatus: 'status', filterAssignee: 'assignee', filterPhase: 'phase', filterPriority: 'priority' };
+        for (const [id, cle] of Object.entries(multiples)) {
+            document.getElementById(id)?.classList.toggle('filtre-actif', this._filters[cle].length > 0);
+        }
+        const periode = document.getElementById('filterPeriod');
+        if (!periode) return;
+        const { dateStart, dateEnd } = this._filters;
+        periode.classList.toggle('filtre-actif', !!(dateStart || dateEnd));
+        periode.querySelector('.filter-multi-toggle-text').textContent = this._textePeriode(dateStart, dateEnd);
+    }
+
+    /* « 5 janv. → 27 mars 2027 » : l'année du début est omise quand c'est
+       celle de la fin. Sinon « dès le 5 janv. 2027 » ou « jusqu'au 27 mars
+       2027 ». Les dates passent par formatDateShort et formatDateDisplay
+       (utils.js), qui les lisent en dates locales. */
+    _textePeriode(debut, fin) {
+        if (debut && fin) {
+            const memeAnnee = debut.slice(0, 4) === fin.slice(0, 4);
+            return `${memeAnnee ? formatDateShort(debut) : formatDateDisplay(debut)} → ${formatDateDisplay(fin)}`;
+        }
+        if (debut) return t('filter.period.since', { date: formatDateDisplay(debut) });
+        if (fin) return t('filter.period.until', { date: formatDateDisplay(fin) });
+        return '';
     }
 
     _onMultiFilterChange(wrapper, allLabel) {
@@ -7953,6 +8036,7 @@ tr:nth-child(even){background:#fafbfc}
         if (toggleText) toggleText.textContent = t('filter.all.f');
         if (badge) badge.style.display = 'none';
         this._filters.phase = [];
+        this._majPucesFiltres();
     }
 
     _getAssigneeOptions() {
@@ -7975,6 +8059,7 @@ tr:nth-child(even){background:#fafbfc}
         this._filters.priority = this._getMultiFilterValues('filterPriority');
         this._filters.dateStart = $('#filterDateStart')?.value || '';
         this._filters.dateEnd = $('#filterDateEnd')?.value || '';
+        this._majPucesFiltres();
 
         this._refreshCurrentView();
     }
@@ -8004,6 +8089,7 @@ tr:nth-child(even){background:#fafbfc}
         if (filterDateStart) filterDateStart.value = '';
         if (filterDateEnd) filterDateEnd.value = '';
         if (searchInput) searchInput.value = '';
+        this._majPucesFiltres();
 
         this._refreshCurrentView();
     }
