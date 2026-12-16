@@ -202,6 +202,20 @@
         padding: var(--space-3) var(--space-3) var(--space-1);
     }
 
+    /* La barre des filtres garde une seule ligne, qu'on fait défiler du
+       doigt, alignée sur la tête du contenu. */
+    .filter-bar {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        margin: 0 var(--space-3);
+    }
+
+    .filter-bar::-webkit-scrollbar {
+        display: none;
+    }
+
     .search-box {
         display: none;
     }
