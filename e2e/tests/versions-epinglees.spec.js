@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { test, expect } from '../fixtures.js';
 
 /* Sécurité, S4 : tout code tiers chargé par le navigateur l'est à une
@@ -14,6 +14,11 @@ import { test, expect } from '../fixtures.js';
  *   - pptxgenjs, par « esm.sh/pptxgenjs », sans aucune version (ce
  *     jour : 4.0.1).
  * SheetJS (0.20.3) et MSAL (2.38.3) étaient déjà épinglés.
+ *
+ * DEPUIS LE 17/12/2026, supabase-js n'est plus chargé d'un CDN : le site
+ * le sert lui-même (js/vendor/, demarrage-sans-jsdelivr.spec.js). Sa
+ * version est celle du fichier, que l'import nomme ; le test le vérifie
+ * à part, l'URL d'un CDN n'existant plus.
  *
  * LA RÈGLE : chaque URL de code tiers servie au navigateur nomme une
  * version x.y.z. Le chargeur de Google (apis.google.com/js/api.js) n'est
@@ -39,6 +44,10 @@ const URL_TIERCE = /https:\/\/(?:cdn\.jsdelivr\.net\/npm|esm\.sh|unpkg\.com|cdn\
    séparateur ou de la fin. « @2 » ou rien du tout ne le sont pas. */
 const VERSION_EXACTE = /[@/-]\d+\.\d+\.\d+(?=[/?+]|$)/;
 
+/* L'import de supabase-js servi par le site : la version est dans le nom
+   du fichier. */
+const IMPORT_SUPABASE = /from '\.\/vendor\/supabase-js-(\d+\.\d+\.\d+)\.js'/;
+
 const urls = FICHIERS.flatMap(f => {
     const texte = readFileSync(new URL(f, racine), 'utf8');
     return [...texte.matchAll(URL_TIERCE)].map(m => m[0]);
@@ -46,9 +55,9 @@ const urls = FICHIERS.flatMap(f => {
 
 test('tout code tiers chargé par le navigateur l\'est à une version exacte', () => {
     /* DISCRIMINANT — LE HARNAIS VOIT LES URL. Ferme « rien n'est trouvé,
-       donc rien n'est non épinglé » : il doit trouver l'import de
-       supabase-js (js/supabase-client.js) et le chargement de SheetJS. */
-    expect(urls.some(u => u.includes('/@supabase/supabase-js@')), 'import de supabase-js trouvé').toBe(true);
+       donc rien n'est non épinglé » : il doit trouver le chargement de
+       MSAL (js/onedrive-backup.js) et celui de SheetJS. */
+    expect(urls.some(u => u.includes('/@azure/msal-browser@')), 'chargement de MSAL trouvé').toBe(true);
     const sheetjs = urls.find(u => u.startsWith('https://cdn.sheetjs.com/'));
     expect(sheetjs, 'chargement de SheetJS trouvé').toBeTruthy();
 
@@ -60,4 +69,11 @@ test('tout code tiers chargé par le navigateur l\'est à une version exacte', (
     // --- L'ASSERTION CENTRALE ---
     const sansVersion = [...new Set(urls.filter(u => !VERSION_EXACTE.test(u)))].sort();
     expect(sansVersion, 'aucune URL de code tiers sans version exacte').toEqual([]);
+
+    /* supabase-js, servi par le site : l'import nomme le fichier, version
+       exacte comprise, et ce fichier existe. */
+    const client = readFileSync(new URL('js/supabase-client.js', racine), 'utf8');
+    const version = client.match(IMPORT_SUPABASE)?.[1];
+    expect(version, 'supabase-js importé depuis js/vendor/, à une version exacte').toBeTruthy();
+    expect(existsSync(new URL(`js/vendor/supabase-js-${version}.js`, racine)), 'fichier de supabase-js présent').toBe(true);
 });
