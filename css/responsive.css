@@ -216,6 +216,25 @@
         display: none;
     }
 
+    /* Le fondu, dernier élément de la barre, reste collé à son bord droit
+       tant qu'il reste des filtres à droite. Arrivé au bout, il retrouve
+       sa place, après « Réinitialiser », et ne couvre plus rien. Un masque
+       sur la barre ferait le même dessin, mais masquerait aussi les menus
+       des filtres, qui en sont des descendants. Un élément collant
+       s'arrête au bord de la marge intérieure : `right` négatif de cette
+       marge l'amène au bord de la carte, et les marges verticales
+       négatives lui font couvrir toute sa hauteur. */
+    .filter-bar-fondu {
+        display: block;
+        position: sticky;
+        right: calc(-1 * var(--space-2));
+        flex: 0 0 40px;
+        align-self: stretch;
+        margin: -7px 0;
+        background: linear-gradient(to right, transparent, var(--bg-base));
+        pointer-events: none;
+    }
+
     .search-box {
         display: none;
     }

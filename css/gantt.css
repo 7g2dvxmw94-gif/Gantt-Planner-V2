@@ -1625,14 +1625,15 @@ tr.critical-path:hover {
    titre à gauche (4 px), la recherche à droite (--space-5). Ce qui ne
    tient pas sur une ligne passe à la suivante, si bien qu'aucun filtre
    n'est coupé. Sur téléphone, elle garde une seule ligne, qu'on fait
-   défiler du doigt (css/responsive.css). */
+   défiler du doigt (css/responsive.css). Ses filtres sont des puces de
+   30 px : 7 px au-dessus et au-dessous lui gardent 46 px de haut. */
 .filter-bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2) var(--space-4);
+    gap: var(--space-2);
     margin: 0 var(--space-5) 0 4px;
-    padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+    padding: 7px var(--space-2) 7px var(--space-4);
     background: var(--bg-base);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-xl);
@@ -1656,15 +1657,6 @@ tr.critical-path:hover {
     flex-shrink: 0;
 }
 
-.filter-label {
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-medium);
-    color: var(--text-muted);
-    white-space: nowrap;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-}
-
 .filter-select {
     font-size: var(--font-size-xs) !important;
     padding: var(--space-1) var(--space-2) !important;
@@ -1678,23 +1670,23 @@ tr.critical-path:hover {
     position: relative;
 }
 
+/* Une puce : le nom du filtre, puis sa valeur, « Statut Tous ▾ ». */
 .filter-multi-toggle {
     display: flex;
     align-items: center;
-    gap: var(--space-1);
-    height: 28px;
-    padding: 0 var(--space-2);
+    gap: 6px;
+    height: 30px;
+    padding: 0 var(--space-3);
     background: var(--bg-base);
     border: 1px solid var(--border-default);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-full);
     font-family: var(--font-sans);
     font-size: var(--font-size-xs);
     color: var(--text-primary);
     cursor: pointer;
     white-space: nowrap;
-    transition: border-color var(--transition-fast);
-    min-width: 100px;
-    max-width: 200px;
+    transition: border-color var(--transition-fast), background var(--transition-fast);
+    max-width: 280px;
 }
 
 .filter-multi-toggle:hover,
@@ -1702,11 +1694,37 @@ tr.critical-path:hover {
     border-color: var(--color-primary);
 }
 
+.filter-multi-nom {
+    flex-shrink: 0;
+    color: var(--text-muted);
+}
+
 .filter-multi-toggle-text {
     flex: 1;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-weight: var(--font-weight-semibold);
+}
+
+/* La période sans date n'a pas de valeur : rien entre le nom et la flèche. */
+.filter-multi-toggle-text:empty {
+    display: none;
+}
+
+/* Un filtre qui retient quelque chose se voit. */
+.filter-multi.filtre-actif .filter-multi-toggle {
+    background: var(--color-primary-light);
+    border-color: var(--color-primary);
+}
+
+.filter-multi.filtre-actif .filter-multi-toggle-text {
+    color: var(--color-primary-dark);
+}
+
+.filter-periode-icone {
+    flex-shrink: 0;
+    color: var(--text-muted);
 }
 
 .filter-multi-badge {
@@ -1779,15 +1797,31 @@ tr.critical-path:hover {
     margin: var(--space-1) 0;
 }
 
-.filter-date-range {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
+.filter-periode-menu {
+    min-width: 0;
+    padding: var(--space-3);
 }
 
-.filter-date-sep {
+.filter-periode-grille {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
     font-size: var(--font-size-xs);
-    color: var(--text-muted);
+    color: var(--text-secondary);
+}
+
+.filter-periode-effacer {
+    grid-column: 1 / -1;
+    justify-self: end;
+    padding: var(--space-1) 0;
+    background: none;
+    border: none;
+    font-family: var(--font-sans);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-primary);
+    cursor: pointer;
 }
 
 .filter-date {
@@ -1818,11 +1852,11 @@ tr.critical-path:hover {
     font-family: var(--font-sans);
     font-size: var(--font-size-xs);
     padding: var(--space-1) var(--space-3);
-    height: 28px;
+    height: 30px;
     background: none;
     color: var(--text-muted);
     border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-full);
     cursor: pointer;
     transition: all var(--transition-fast);
     white-space: nowrap;
@@ -1837,6 +1871,11 @@ tr.critical-path:hover {
 
 .filter-reset-btn svg {
     flex-shrink: 0;
+}
+
+/* Le fondu du bord droit ne sert que sur téléphone (css/responsive.css). */
+.filter-bar-fondu {
+    display: none;
 }
 
 /* ========================================

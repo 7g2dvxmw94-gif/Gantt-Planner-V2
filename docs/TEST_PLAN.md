@@ -553,6 +553,10 @@ A, B « Jean Dupont » ; C « jean dupont » ; D « Élodie Martin » ; E sans r
 | 8 | Multi-filtres | Appliquer 2+ filtres | Intersection des résultats | |
 | 9 | Réinitialisation | Cliquer "Réinitialiser" | Tous les filtres enlevés | |
 | 10 | Largeur | Faire varier la fenêtre de 769 à 2 600 px | Aucun filtre coupé à droite ; barre en carte arrondie, décollée du bord droit | |
+| 11 | Puces | Lire la barre à 1024 px | Une ligne ; chaque bouton porte le nom de son filtre et sa valeur (« Statut Tous ») | |
+| 12 | Filtre actif | Cocher « Haute » dans Priorité | La puce Priorité change de fond | |
+| 13 | Période | Ouvrir la puce Période, choisir deux dates | La puce affiche « 5 janv. → 27 mars 2027 », en dates locales | |
+| 14 | Téléphone | Faire défiler la barre | Une ligne ; fondu au bord droit ; au bout, « Réinitialiser » se lit en entier | |
 
 ---
 
