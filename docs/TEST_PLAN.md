@@ -557,6 +557,7 @@ A, B « Jean Dupont » ; C « jean dupont » ; D « Élodie Martin » ; E sans r
 | 12 | Filtre actif | Cocher « Haute » dans Priorité | La puce Priorité change de fond | |
 | 13 | Période | Ouvrir la puce Période, choisir deux dates | La puce affiche « 5 janv. → 27 mars 2027 », en dates locales | |
 | 14 | Téléphone | Faire défiler la barre | Une ligne ; fondu au bord droit ; au bout, « Réinitialiser » se lit en entier | |
+| 15 | Langue | Interface en anglais : cocher une case puis « Reset » ; modifier le projet, cocher puis décocher une phase | « All » partout, jamais « Tous » ni « Toutes » | |
 
 ---
 
