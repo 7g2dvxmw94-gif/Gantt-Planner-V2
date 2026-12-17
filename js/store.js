@@ -1119,11 +1119,11 @@ class Store {
 
         // Re-syncher les tâches locales non encore dans Supabase
         for (const task of unsynced) {
-            supabaseStore.upsertTask(task).catch(e => console.error('[store] re-sync task:', e));
+            supabaseStore.upsertTask(task).catch(e => syncLog.record(`enregistrement tâche « ${task.name} »`, e));
         }
         // Re-syncher les ressources locales non encore dans Supabase
         for (const resource of unsyncedResources) {
-            supabaseStore.upsertResource(resource).catch(e => console.error('[store] re-sync resource:', e));
+            supabaseStore.upsertResource(resource).catch(e => syncLog.record(`enregistrement ressource « ${resource.name} »`, e));
         }
 
         // Reconstruire resourceIds : ressources propres au projet UNIES aux
@@ -1266,7 +1266,10 @@ class Store {
         const tacheAvant = index(avant.tasks),     tacheApres = index(apres.tasks);
         const ressAvant  = index(avant.resources), ressApres  = index(apres.resources);
 
-        const echoue = (quoi) => (e) => console.error(`[undoSync] ${quoi} :`, e?.message || e);
+        /* Au journal de synchronisation, qui allume l'indicateur de la
+           barre d'outils : console.error seul restait invisible, et
+           « Action annulée » s'affiche quand même. */
+        const echoue = (quoi) => (e) => syncLog.record(`annuler / rétablir : ${quoi}`, e);
         const differe = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
 
         /* --- Suppressions, des feuilles vers les racines ---
@@ -1275,15 +1278,15 @@ class Store {
            supprimer une à une multiplierait les requêtes pour rien. */
         for (const [id, t] of tacheAvant) {
             if (tacheApres.has(id) || !projApres.has(t.projectId)) continue;
-            await supabaseStore.deleteTask(id).catch(echoue('deleteTask'));
+            await supabaseStore.deleteTask(id).catch(echoue(`suppression tâche « ${t.name} »`));
         }
         for (const [id, r] of ressAvant) {
             if (ressApres.has(id) || !projApres.has(r.projectId)) continue;
-            await supabaseStore.deleteResource(id).catch(echoue('deleteResource'));
+            await supabaseStore.deleteResource(id).catch(echoue(`suppression ressource « ${r.name} »`));
         }
         for (const id of projAvant.keys()) {
             if (projApres.has(id)) continue;
-            await supabaseStore.deleteProject(id).catch(echoue('deleteProject'));
+            await supabaseStore.deleteProject(id).catch(echoue(`suppression projet « ${projAvant.get(id).name} »`));
             /* Reposer la pierre tombale : sans elle, une écriture ultérieure
                ressusciterait le projet que l'on vient de supprimer. C'est le
                pendant exact de _forgetTombstones(). */
@@ -1293,12 +1296,12 @@ class Store {
         // --- Créations et modifications, des racines vers les feuilles ---
         for (const [id, p] of projApres) {
             if (differe(projAvant.get(id), p)) {
-                await this._upsertProjectGuarded(p, user.id).catch(echoue('upsertProject'));
+                await this._upsertProjectGuarded(p, user.id).catch(echoue(`projet « ${p.name} »`));
             }
         }
         for (const [id, r] of ressApres) {
             if (differe(ressAvant.get(id), r)) {
-                await supabaseStore.upsertResource(r).catch(echoue('upsertResource'));
+                await supabaseStore.upsertResource(r).catch(echoue(`ressource « ${r.name} »`));
             }
         }
 
@@ -1310,7 +1313,7 @@ class Store {
         });
         for (const t of triees) {
             if (!differe(tacheAvant.get(t.id), t)) continue;
-            await supabaseStore.upsertTask(t).catch(echoue('upsertTask'));
+            await supabaseStore.upsertTask(t).catch(echoue(`tâche « ${t.name} »`));
             /* Les assignés ne transitent PAS par upsertTask : rowToTask() les
                initialise à [] et attend task_assignees. Même trou qu'en #30. */
             await supabaseStore.syncTaskAssignees(t.id, t.assignees || []);
@@ -1325,12 +1328,12 @@ class Store {
             for (const rid of liensApres) {
                 if (liensAvant.has(rid)) continue;
                 await Promise.resolve(supabaseStore.linkResourceToProject?.(id, rid))
-                    .catch(echoue('linkResourceToProject'));
+                    .catch(echoue('rattachement d\'une ressource au projet'));
             }
             for (const rid of liensAvant) {
                 if (liensApres.has(rid) || !ressApres.has(rid)) continue;
                 await Promise.resolve(supabaseStore.unlinkResourceFromProject?.(id, rid))
-                    .catch(echoue('unlinkResourceFromProject'));
+                    .catch(echoue('détachement d\'une ressource du projet'));
             }
         }
     }
@@ -1424,7 +1427,7 @@ class Store {
         const user = await auth.getUser();
         if (user) {
             await this._upsertProjectGuarded(newProject, user.id)
-                .catch(e => console.error('[store] sync addProject:', e));
+                .catch(e => syncLog.record(`création projet « ${newProject.name} »`, e));
         }
         return newProject;
     }
@@ -1493,7 +1496,7 @@ class Store {
         const user = await auth.getUser();
         if (user) {
             await this._upsertProjectGuarded(updatedProject, user.id)
-                .catch(e => console.error('[store] sync updateProject:', e));
+                .catch(e => syncLog.record(`modification projet « ${updatedProject.name} »`, e));
         }
         return updatedProject;
     }
@@ -1698,7 +1701,7 @@ class Store {
         // Sync to Supabase + history
         let baselineEnBase = true;
         await supabaseStore.upsertBaseline(baseline)
-            .catch(e => { baselineEnBase = false; console.error('[store] sync createBaseline:', e); });
+            .catch(e => { baselineEnBase = false; syncLog.record(`création référence « ${baseline.name} »`, e); });
 
         /* L'auto-activation ci-dessus n'existait qu'en mémoire : même trou
            que setActiveBaseline(). Elle est donc persistée ici — mais
@@ -1710,7 +1713,7 @@ class Store {
            'baseline:create' juste en dessous. */
         if (proj && baselineEnBase) {
             await supabaseStore.setActiveBaseline(pid, baseline.id)
-                .catch(e => console.error('[store] sync createBaseline (activation):', e?.message || e));
+                .catch(e => syncLog.record(`activation référence « ${baseline.name} »`, e));
         }
 
         supabaseStore.logHistory(pid, 'a créé la baseline', 'baseline', baseline.name)
@@ -1739,7 +1742,7 @@ class Store {
         // Sync to Supabase + history
         let supprimeEnBase = true;
         await supabaseStore.deleteBaseline(baselineId)
-            .catch(e => { supprimeEnBase = false; console.error('[store] sync deleteBaseline:', e); });
+            .catch(e => { supprimeEnBase = false; syncLog.record(`suppression référence « ${bl.name} »`, e); });
 
         /* Le repli ci-dessus n'existait qu'en mémoire, et la base ne se
            contentait pas de l'ignorer : elle en faisait un AUTRE. La
@@ -1758,7 +1761,7 @@ class Store {
            effet de bord du schéma. */
         if (repli !== undefined && supprimeEnBase) {
             await supabaseStore.setActiveBaseline(bl.projectId, repli)
-                .catch(e => console.error('[store] sync deleteBaseline (repli) :', e?.message || e));
+                .catch(e => syncLog.record('activation de la référence de repli', e));
         }
         supabaseStore.logHistory(bl.projectId, 'a supprimé la baseline', 'baseline', bl.name)
             .catch(e => syncLog.record('historique : suppression baseline', e));
@@ -1775,7 +1778,7 @@ class Store {
         // après ce await : le tableau peut avoir été réassigné entre-temps
         // (ex. deleteBaseline sur une autre baseline) et idx devenir obsolète.
         await supabaseStore.upsertBaseline(baseline)
-            .catch(e => console.error('[store] sync renameBaseline:', e));
+            .catch(e => syncLog.record(`renommage référence « ${baseline.name} »`, e));
         this._emit('baseline:update', baseline);
     }
 
@@ -1823,7 +1826,7 @@ class Store {
             this._emit('project:dates', projectId);
             return true;
         } catch (e) {
-            console.error('[store] sync setProjectDates:', e?.message || e);
+            syncLog.record('date d\'état et échéance du projet', e);
             return false;
         }
     }
@@ -1845,7 +1848,7 @@ class Store {
             await supabaseStore.setProjectCalendar(projectId, normalise);
             return true;
         } catch (e) {
-            console.error('[store] sync setProjectCalendar:', e?.message || e);
+            syncLog.record('calendrier du projet', e);
             return false;
         }
     }
@@ -1862,7 +1865,7 @@ class Store {
            qu'en mémoire et disparaissait au rechargement suivant. */
         if (proj) {
             await supabaseStore.setActiveBaseline(pid, baselineId)
-                .catch(e => console.error('[store] sync setActiveBaseline:', e?.message || e));
+                .catch(e => syncLog.record('choix de la référence active', e));
         }
 
         /* ÉMIS APRÈS L'ÉCRITURE, comme createBaseline, deleteBaseline et
@@ -2075,7 +2078,7 @@ class Store {
                         return supabaseStore.syncTaskAssignees(latest.id, latest.assignees);
                     }
                 })
-                .catch(e => console.error('[store] sync addTask:', e));
+                .catch(e => syncLog.record(`création tâche « ${latest.name} »`, e));
         }, 0);
         return newTask;
     }
@@ -2202,7 +2205,7 @@ class Store {
                         return supabaseStore.syncTaskAssignees(updatedTaskId, latest.assignees || []);
                     }
                 })
-                .catch(e => console.error('[store] sync updateTask:', e)));
+                .catch(e => syncLog.record(`modification tâche « ${latest.name} »`, e)));
         }, 0)));
         return this._data.tasks[idx];
     }
@@ -2234,7 +2237,7 @@ class Store {
         const projectId = task.projectId;
         const taskName  = task.name;
         await supabaseStore.deleteTask(taskId)
-            .catch(e => console.error('[store] sync deleteTask:', e));
+            .catch(e => syncLog.record(`suppression tâche « ${taskName} »`, e));
         // Log history
         supabaseStore.logHistory(projectId, 'a supprimé la tâche', task.isPhase ? 'phase' : 'task', taskName)
             .catch(e => syncLog.record('historique : suppression tâche', e));
@@ -2242,7 +2245,7 @@ class Store {
         const role = this.getActiveProject()?._role;
         if (role && role !== 'owner') {
             supabaseStore.notifyTaskDeleted(projectId, taskName)
-                .catch(e => console.error('[store] notifyTaskDeleted:', e));
+                .catch(e => syncLog.record('notification : tâche supprimée', e));
         }
     }
 
@@ -2497,7 +2500,7 @@ class Store {
         this._emit('task:update', task);
 
         supabaseStore.upsertTask(task)
-            .catch(e => console.error('[store] sync applyPredecessorConstraints:', e));
+            .catch(e => syncLog.record(`dates tâche « ${task.name} » (prédécesseurs)`, e));
     }
 
     /** « Replacer » (liste des conflits) : place la tache selon ses liens
@@ -2822,7 +2825,7 @@ class Store {
                 const t = this.getTask(id);
                 if (!t) return;
                 supabaseStore.upsertTask(t)
-                    .catch(e => console.error('[store] sync propagateDependencies:', e));
+                    .catch(e => syncLog.record(`dates tâche « ${t.name} » (dépendances)`, e));
             });
         }
 
@@ -3023,7 +3026,7 @@ class Store {
 
         // Persist updated phase dates to Supabase
         supabaseStore.upsertTask(phase)
-            .catch(e => console.error('[store] sync _recalculatePhase:', e));
+            .catch(e => syncLog.record(`dates phase « ${phase.name} »`, e));
 
         if (remonter && phase.parentId) this._recalculatePhase(phase.parentId, { remonter }, vus);
     }
@@ -3128,7 +3131,7 @@ class Store {
         this._emit('resource:add', newResource);
         // Sync Supabase + history
         await supabaseStore.upsertResource(newResource)
-            .catch(e => console.error('[store] sync addResource:', e));
+            .catch(e => syncLog.record(`création ressource « ${newResource.name} »`, e));
         supabaseStore.logHistory(newResource.projectId, 'a ajouté la ressource', 'resource', newResource.name)
             .catch(e => syncLog.record('historique : ajout ressource', e));
         return newResource;
@@ -3155,7 +3158,7 @@ class Store {
         // peut devenir obsolète si une autre mutation (ex. deleteResource)
         // réassigne le tableau entre-temps.
         await supabaseStore.upsertResource(updatedResource)
-            .catch(e => console.error('[store] sync updateResource:', e));
+            .catch(e => syncLog.record(`modification ressource « ${updatedResource.name} »`, e));
         return updatedResource;
     }
 
@@ -3186,7 +3189,7 @@ class Store {
         this._emit('resource:delete', resourceId);
         // Sync Supabase + history
         await supabaseStore.deleteResource(resourceId)
-            .catch(e => console.error('[store] sync deleteResource:', e));
+            .catch(e => syncLog.record(`suppression ressource « ${resource?.name ?? resourceId} »`, e));
         if (resource) {
             supabaseStore.logHistory(resource.projectId, 'a supprimé la ressource', 'resource', resource.name)
                 .catch(e => syncLog.record('historique : suppression ressource', e));
@@ -3262,7 +3265,7 @@ class Store {
                propriete au lieu de partager. C'est la table de liaison
                qui exprime l'emprunt. */
             await supabaseStore.upsertResource(resource)
-                .catch(e => console.error('[store] sync addResourceToProject:', e));
+                .catch(e => syncLog.record(`ressource « ${resource.name} » ajoutée au projet`, e));
         }
 
         /* Persister le rattachement dans project_resources.
@@ -3271,7 +3274,7 @@ class Store {
            et l'onglet Ressources apparaissait vide. */
         await Promise.resolve(supabaseStore.linkResourceToProject?.(projectId, resourceId))
             .catch(e => {
-                console.error('[store] sync linkResourceToProject:', e);
+                syncLog.record('rattachement d\'une ressource au projet', e);
                 /* Rollback optimiste : le serveur a refuse le rattachement
                    (RLS, reseau...). Laisser l'etat local tel quel afficherait
                    la ressource comme rattachee alors qu'un rechargement la
@@ -3301,7 +3304,7 @@ class Store {
            relisait depuis project_resources. */
         return Promise.resolve(supabaseStore.unlinkResourceFromProject?.(projectId, resourceId))
             .catch(e => {
-                console.error('[store] sync unlinkResourceFromProject:', e);
+                syncLog.record('détachement d\'une ressource du projet', e);
                 // Rollback optimiste : le serveur n'a pas detache le lien.
                 if (!project.resourceIds.includes(resourceId)) {
                     project.resourceIds.push(resourceId);
@@ -3334,7 +3337,7 @@ class Store {
         // Sync customization to Supabase
         if (updates.customization) {
             await supabaseStore.upsertUserSettings(updates.customization)
-                .catch(e => console.error('[store] sync customization:', e));
+                .catch(e => syncLog.record('réglages de personnalisation', e));
         }
     }
 
@@ -3940,7 +3943,7 @@ class Store {
                     try {
                         await this._upsertProjectGuarded(newProject, user.id);
                     } catch (e) {
-                        console.error('[importProject] upsertProject failed:', e?.message || e);
+                        syncLog.record(`import : projet « ${newProject.name} »`, e);
                     }
                     // Resources
                     for (const r of (data.resources || [])) {
@@ -3948,7 +3951,7 @@ class Store {
                         if (mappedRes) {
                             const syncRes = { ...mappedRes, projectId: newProjectId };
                             await supabaseStore.upsertResource(syncRes).catch(e =>
-                                console.error('[importProject] upsertResource failed:', e?.message || e)
+                                syncLog.record(`import : ressource « ${syncRes.name} »`, e)
                             );
                         }
                     }
@@ -3962,7 +3965,7 @@ class Store {
                         const newTask = this._data.tasks.find(tk => tk.id === idMap[t.id]);
                         if (newTask) {
                             await supabaseStore.upsertTask(newTask).catch(e =>
-                                console.error('[importProject] upsertTask failed:', e?.message || e)
+                                syncLog.record(`import : tâche « ${newTask.name} »`, e)
                             );
                             /* Les assignes ne sont PAS portes par upsertTask :
                                rowToTask() les initialise a [] avec la mention
@@ -4119,7 +4122,7 @@ class Store {
                             await this._upsertProjectGuarded(mappedProj, user.id);
                             console.log('[import] project saved OK:', mappedProj.id);
                         } catch (e) {
-                            console.error('[import] upsertProject FAILED:', e?.message || e, 'code:', e?.code);
+                            syncLog.record(`import : projet « ${mappedProj.name} »`, e);
                         }
                     }
                 }
@@ -4131,7 +4134,7 @@ class Store {
                         try {
                             await supabaseStore.upsertResource(syncRes);
                         } catch (e) {
-                            console.error('[import] upsertResource FAILED:', e?.message || e);
+                            syncLog.record(`import : ressource « ${syncRes.name} »`, e);
                         }
                     }
                 }
@@ -4161,7 +4164,7 @@ class Store {
                                 await supabaseStore.syncTaskAssignees(newTask.id, newTask.assignees);
                             }
                         } catch (e) {
-                            console.error('[import] upsertTask FAILED:', e?.message || e);
+                            syncLog.record(`import : tâche « ${newTask.name} »`, e);
                         }
                     }
                 }
@@ -4540,7 +4543,7 @@ class Store {
         try {
             await this._upsertProjectGuarded(project, user.id);
         } catch (e) {
-            console.error('[persistImport] upsertProject failed:', e?.message || e);
+            syncLog.record(`import : projet « ${project.name} »`, e);
         }
 
         /* Ressources créées par l'import : elles portent projectId = projet
@@ -4549,7 +4552,7 @@ class Store {
            de livrer le rattachement AVANT la persistance. */
         for (const r of ressourcesCreees) {
             await supabaseStore.upsertResource(r).catch(e =>
-                console.error('[persistImport] upsertResource failed:', e?.message || e)
+                syncLog.record(`import : ressource « ${r.name} »`, e)
             );
         }
 
@@ -4558,7 +4561,7 @@ class Store {
            partage doit être écrit, et c'est project_resources qui l'exprime. */
         for (const r of ressourcesEmpruntees) {
             await Promise.resolve(supabaseStore.linkResourceToProject?.(project.id, r.id))
-                .catch(e => console.error('[persistImport] linkResourceToProject failed:', e?.message || e));
+                .catch(e => syncLog.record(`import : partage ressource « ${r.name} »`, e));
         }
 
         /* Tâches : les parents d'abord, une ligne enfant référençant un parent
@@ -4571,7 +4574,7 @@ class Store {
 
         for (const t of triees) {
             await supabaseStore.upsertTask(t).catch(e =>
-                console.error('[persistImport] upsertTask failed:', e?.message || e)
+                syncLog.record(`import : tâche « ${t.name} »`, e)
             );
             /* Les assignés ne sont PAS portés par upsertTask : rowToTask() les
                initialise à [] et attend task_assignees. Exactement le trou
