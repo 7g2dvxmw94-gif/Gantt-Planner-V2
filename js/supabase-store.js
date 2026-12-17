@@ -196,6 +196,24 @@ function rowToBaseline(row) {
 
 /* ---- Supabase Store API ---- */
 
+/* ---- Ecritures de tache en vol, par id ----
+   Le garde-fou des projets (store.js, _projectWrites), pour les taches :
+   deleteTask() attend les ecritures encore en vol de la tache avant
+   d'emettre son DELETE. upsertTask() est un UPSERT : une creation ou une
+   mise a jour arrivee APRES la suppression recreerait la ligne, et la
+   tache supprimee reviendrait au rechargement
+   (tache-supprimee-pendant-creation.spec.js). Place ici, au plus bas,
+   pour couvrir tous les appelants, y compris ceux qui n'attendent pas
+   leur ecriture. Les promesses suivies avalent les erreurs : un echec
+   reseau ne doit ni bloquer la suppression ni devenir un rejet non gere. */
+const _ecrituresTache = new Map();
+
+function enregistrerEcritureTache(id, ecriture) {
+    const reglee = Promise.allSettled([_ecrituresTache.get(id), ecriture]).then(() => {});
+    _ecrituresTache.set(id, reglee);
+    reglee.then(() => { if (_ecrituresTache.get(id) === reglee) _ecrituresTache.delete(id); });
+}
+
 export const supabaseStore = {
 
     /* ---- PROJECTS ---- */
@@ -298,9 +316,13 @@ export const supabaseStore = {
     },
 
     async upsertTask(task) {
-        const { error } = await supabase
-            .from('tasks')
-            .upsert(taskToRow(task));
+        /* La ligne est figee a l'appel. La requete devient une promesse
+           unique : une requete Supabase part a chaque attente, et
+           l'attendre deux fois l'enverrait deux fois. */
+        const ligne = taskToRow(task);
+        const ecriture = (async () => supabase.from('tasks').upsert(ligne))();
+        enregistrerEcritureTache(task.id, ecriture);
+        const { error } = await ecriture;
         if (error) {
             console.error('[supabaseStore] upsertTask:', error);
             throw error;
@@ -308,6 +330,9 @@ export const supabaseStore = {
     },
 
     async deleteTask(taskId) {
+        // Attendre les ecritures de cette tache encore en vol (voir plus haut).
+        const enVol = _ecrituresTache.get(taskId);
+        if (enVol) await enVol;
         const { error } = await supabase
             .from('tasks')
             .delete()
