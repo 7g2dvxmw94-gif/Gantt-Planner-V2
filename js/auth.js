@@ -12,6 +12,26 @@ function getBaseUrl() {
     return origin + dir;
 }
 
+/* L'UTILISATEUR VÉRIFIÉ UNE FOIS PAR SESSION.
+   supabase.auth.getUser() redemande l'utilisateur au serveur
+   (GET /auth/v1/user) à chaque appel : jusqu'à 4,5 s mesurés en
+   intégration continue. Le store l'appelait avant ses écritures, et
+   app-session.js à chaque modification du projet. La base vérifie de
+   toute façon le jeton à chaque requête, par ses règles d'accès : ces
+   vérifications répétées ne protégeaient rien et retardaient chaque
+   enregistrement.
+   Désormais, le serveur confirme l'utilisateur une fois ; les appels
+   simultanés du démarrage partagent cette vérification. Ensuite,
+   l'utilisateur est relu dans la session locale, sans réseau, tant
+   qu'elle porte le même identifiant. La vérification est oubliée à la
+   déconnexion ou au changement de compte. */
+let _idVerifie = null;
+let _verificationEnCours = null;
+
+supabase.auth.onAuthStateChange((evenement, session) => {
+    if (evenement === 'SIGNED_OUT' || !session || session.user?.id !== _idVerifie) _idVerifie = null;
+});
+
 export const auth = {
 
     /* ---- Récupérer la session courante ---- */
@@ -21,11 +41,23 @@ export const auth = {
         return session;
     },
 
-    /* ---- Récupérer l'utilisateur courant ---- */
+    /* ---- Récupérer l'utilisateur courant (vérifié une fois, voir plus haut) ---- */
     async getUser() {
-        const { data: { user }, error } = await supabase.auth.getUser();
-        if (error) console.error('[auth] getUser:', error);
-        return user;
+        if (_idVerifie) {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (session?.user?.id === _idVerifie) return session.user;
+            _idVerifie = null;
+        }
+        if (!_verificationEnCours) {
+            _verificationEnCours = supabase.auth.getUser()
+                .then(({ data: { user }, error }) => {
+                    if (error) console.error('[auth] getUser:', error);
+                    _idVerifie = user?.id ?? null;
+                    return user;
+                })
+                .finally(() => { _verificationEnCours = null; });
+        }
+        return _verificationEnCours;
     },
 
     /* ---- Récupérer le profil Supabase (table profiles) ---- */
