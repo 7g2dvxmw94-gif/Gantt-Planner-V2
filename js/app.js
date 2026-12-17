@@ -7838,6 +7838,10 @@ tr:nth-child(even){background:#fafbfc}
         const wrapper = document.createElement('div');
         wrapper.className = 'filter-multi';
         wrapper.id = filterId;
+        // La valeur « tous », traduite, est fixée ici et nulle part ailleurs :
+        // _onMultiFilterChange, _refreshPhaseFilter et _resetFilters la
+        // relisent sur le filtre.
+        wrapper.dataset.libelleTous = allLabel;
 
         // Le nom du filtre est dans la puce, devant sa valeur : « Statut Tous ».
         const toggle = document.createElement('button');
@@ -7871,7 +7875,7 @@ tr:nth-child(even){background:#fafbfc}
             const cb = document.createElement('input');
             cb.type = 'checkbox';
             cb.value = opt.value;
-            cb.addEventListener('change', () => this._onMultiFilterChange(wrapper, allLabel));
+            cb.addEventListener('change', () => this._onMultiFilterChange(wrapper));
             item.appendChild(cb);
             const span = document.createElement('span');
             span.textContent = opt.label;
@@ -7980,7 +7984,8 @@ tr:nth-child(even){background:#fafbfc}
         return '';
     }
 
-    _onMultiFilterChange(wrapper, allLabel) {
+    _onMultiFilterChange(wrapper) {
+        const allLabel = wrapper.dataset.libelleTous;
         const checkboxes = wrapper.querySelectorAll('input[type="checkbox"]');
         const checked = [...checkboxes].filter(cb => cb.checked);
         const toggleText = wrapper.querySelector('.filter-multi-toggle-text');
@@ -8024,7 +8029,7 @@ tr:nth-child(even){background:#fafbfc}
             const cb = document.createElement('input');
             cb.type = 'checkbox';
             cb.value = opt.value;
-            cb.addEventListener('change', () => this._onMultiFilterChange(wrapper, 'Toutes'));
+            cb.addEventListener('change', () => this._onMultiFilterChange(wrapper));
             item.appendChild(cb);
             const span = document.createElement('span');
             span.textContent = opt.label;
@@ -8033,7 +8038,7 @@ tr:nth-child(even){background:#fafbfc}
         });
         const toggleText = wrapper.querySelector('.filter-multi-toggle-text');
         const badge = wrapper.querySelector('.filter-multi-badge');
-        if (toggleText) toggleText.textContent = t('filter.all.f');
+        if (toggleText) toggleText.textContent = wrapper.dataset.libelleTous;
         if (badge) badge.style.display = 'none';
         this._filters.phase = [];
         this._majPucesFiltres();
@@ -8078,7 +8083,7 @@ tr:nth-child(even){background:#fafbfc}
             });
             const toggleText = wrapper.querySelector('.filter-multi-toggle-text');
             const badge = wrapper.querySelector('.filter-multi-badge');
-            if (toggleText) toggleText.textContent = id === 'filterStatus' ? 'Tous' : 'Toutes';
+            if (toggleText) toggleText.textContent = wrapper.dataset.libelleTous;
             if (badge) badge.style.display = 'none';
         });
 
