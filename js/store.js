@@ -1315,8 +1315,12 @@ class Store {
             if (!differe(tacheAvant.get(t.id), t)) continue;
             await supabaseStore.upsertTask(t).catch(echoue(`tâche « ${t.name} »`));
             /* Les assignés ne transitent PAS par upsertTask : rowToTask() les
-               initialise à [] et attend task_assignees. Même trou qu'en #30. */
-            await supabaseStore.syncTaskAssignees(t.id, t.assignees || []);
+               initialise à [] et attend task_assignees. Même trou qu'en #30.
+               syncTaskAssignees() lève en cas d'échec : sans ce catch, la
+               restauration s'arrêterait là, tâches et liens suivants
+               compris. */
+            await supabaseStore.syncTaskAssignees(t.id, t.assignees || [])
+                .catch(echoue(`ressources affectées à « ${t.name} »`));
         }
 
         /* --- Partages projet-ressource ---
@@ -1628,10 +1632,12 @@ class Store {
                        liaison alimentee a part — meme decoupage que dans
                        addTask() et updateTask(). Sans cet appel, les taches
                        copiees perdent leurs ressources au rechargement.
-                       syncTaskAssignees() journalise ses erreurs sans les
-                       propager : un echec ici n'annule donc pas la copie. */
+                       syncTaskAssignees() leve en cas d'echec : l'echec va
+                       au journal de synchronisation et n'annule pas la
+                       copie. */
                     if (tache.assignees?.length) {
-                        await supabaseStore.syncTaskAssignees(tache.id, tache.assignees);
+                        await supabaseStore.syncTaskAssignees(tache.id, tache.assignees)
+                            .catch(e => syncLog.record(`copie : ressources affectées à « ${tache.name} »`, e));
                     }
                 }
 
@@ -3973,10 +3979,12 @@ class Store {
                                ids sont pourtant deja remappes ci-dessus — ils
                                ne manquaient qu'a l'ecriture, et disparaissaient
                                donc au rechargement suivant.
-                               syncTaskAssignees() journalise ses erreurs sans
-                               les propager : pas de .catch a ajouter. */
+                               syncTaskAssignees() leve en cas d'echec : sans
+                               ce catch, tout l'import s'arreterait sur
+                               « Import failed ». */
                             if (newTask.assignees?.length) {
-                                await supabaseStore.syncTaskAssignees(newTask.id, newTask.assignees);
+                                await supabaseStore.syncTaskAssignees(newTask.id, newTask.assignees)
+                                    .catch(e => syncLog.record(`import : ressources affectées à « ${newTask.name} »`, e));
                             }
                         }
                     }
@@ -4578,10 +4586,11 @@ class Store {
             );
             /* Les assignés ne sont PAS portés par upsertTask : rowToTask() les
                initialise à [] et attend task_assignees. Exactement le trou
-               corrigé en #30 pour l'import JSON. syncTaskAssignees() journalise
-               ses erreurs sans les propager : pas de .catch à ajouter. */
+               corrigé en #30 pour l'import JSON. syncTaskAssignees() lève en
+               cas d'échec : sans ce catch, l'import s'arrêterait là. */
             if (t.assignees?.length) {
-                await supabaseStore.syncTaskAssignees(t.id, t.assignees);
+                await supabaseStore.syncTaskAssignees(t.id, t.assignees)
+                    .catch(e => syncLog.record(`import : ressources affectées à « ${t.name} »`, e));
             }
         }
     }
