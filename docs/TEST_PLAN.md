@@ -617,6 +617,7 @@ A, B « Jean Dupont » ; C « jean dupont » ; D « Élodie Martin » ; E sans r
 | 9 | Import Excel des contraintes | Importer un .xlsx aux colonnes « Type de contrainte » et « Date de contrainte » (libellés de la fiche, code MSO, « Le plus tard possible ») et une colonne de notes « Contraintes » | Les types et dates arrivent (cellule date ou texte, sans recul d'un jour sous Paris) ; « Le plus tard possible » arrive en « Dès que possible » avec un avertissement ; la colonne « Contraintes » n'est pas lue comme un type (`import-excel-contraintes.spec.js`) | |
 | 10 | Export WBS | Exporter en XML un projet à trois niveaux | Chaque <Task> porte <WBS> et <OutlineNumber> égaux au code WBS, avant <OutlineLevel> (`export-xml-wbs.spec.js`) | |
 | 11 | Import Excel d'une colonne WBS | Importer un tableur avec une colonne « WBS » de codes (1, 1.1 … 1.10, 2.1.1) | Hiérarchie et ordre des codes ; phases datées d'après leurs descendants ; « 1.0 » lu « 1 » ; doublons : import à plat et avertissement ; « Phase » ignorée avec avertissement ; une colonne « WBS » de noms reste lue en phases (`import-excel-wbs.spec.js`) | |
+| 12 | Ressource empruntée dès sa création | Créer une ressource, puis importer aussitôt un XML qui déclare une ressource du même nom, l'écriture de la ressource étant lente | Après rechargement, la ressource reste rattachée au projet importé : le rattachement attend l'écriture de la ressource (`ressource-empruntee-en-vol.spec.js`) | |
 ---
 
 ## H. Cloud - Google Drive
