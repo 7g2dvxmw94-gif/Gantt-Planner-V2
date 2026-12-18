@@ -33,6 +33,15 @@ import { createProject, deleteActiveProject } from '../helpers.js';
  * carte, défaut ou pas. Le banc, à un seul projet, le rendait avant. Le
  * test attend désormais la fin du préchargement avant d'annuler.
  *
+ * SECOND ROUGE LU (run 50269836207) : 3 failed, chacun sur l'assertion
+ * centrale à la première tentative. Mais à la reprise, le test des Coûts
+ * a échoué sur le discriminant « annulation annoncée » : pas de toast en
+ * 15 s. La vue Coûts précharge, elle aussi, tous les projets du compte,
+ * et l'enregistrement d'une annulation attend toutes les requêtes en
+ * cours, lectures comprises (_enfilerRestauration, puis
+ * attendreToutesEcritures). Le test des Coûts attend donc aussi la fin du
+ * préchargement.
+ *
  * LE ROUGE ATTENDU POUR LE COMMIT DE TEST : 3 failed, chacun sur
  * l'assertion centrale « la vue montre l'état annulé ». Les
  * discriminants passent. */
@@ -60,6 +69,18 @@ async function creerPuisSupprimer(page, nom) {
     await page.locator('.context-menu-item', { hasText: 'Supprimer' }).click();
     await expect(page.locator('#toastContainer .toast', { hasText: 'Tâche supprimée' })).toBeVisible();
     await expect(barre).toHaveCount(0);
+}
+
+/** Les vues Coûts et Ressources préchargent TOUS les projets du compte
+ *  (app.js, _switchView). Rend la main quand c'est fait : le dernier
+ *  projet entre dans _loadedProjectIds à la fin de son chargement, et ce
+ *  qui attend leur ensemble part dans les microtâches suivantes, donc
+ *  avant que cette lecture ne s'exécute. */
+async function attendrePrechargement(page) {
+    await expect.poll(() => page.evaluate(async () => {
+        const { store } = await import(new URL('js/store.js', document.baseURI).href);
+        return store.getProjects().every(p => store._loadedProjectIds.has(p.id));
+    }), { message: 'tous les projets du compte chargés', timeout: 30_000 }).toBe(true);
 }
 
 /** Ctrl+Z, puis attend « Action annulée » : le toast ne paraît qu'une fois
@@ -118,9 +139,15 @@ test('Ctrl+Z depuis la vue Coûts la redessine', async ({ page }) => {
        prouverait rien ». */
     await expect(vue.getByText(nomTache), 'tâche absente de la vue Coûts avant Ctrl+Z').toHaveCount(0);
 
+    /* DISCRIMINANT 2 — LE PRÉCHARGEMENT DE LA VUE EST TERMINÉ (voir
+       l'en-tête). Ferme « Action annulée tarde parce que l'annulation
+       attend les lectures du préchargement » : le toast passait les 15 s,
+       et le test échouait sur l'instrument au lieu de l'objet. */
+    await attendrePrechargement(page);
+
     await annuler(page);
 
-    // DISCRIMINANT 2 — L'ANNULATION A EU LIEU DANS LES DONNÉES.
+    // DISCRIMINANT 3 — L'ANNULATION A EU LIEU DANS LES DONNÉES.
     expect(await tachesDuStore(page), 'tâche revenue dans le store').toContain(nomTache);
 
     // --- L'ASSERTION CENTRALE ---
@@ -151,14 +178,8 @@ test('Ctrl+Z depuis la vue Ressources la redessine', async ({ page }) => {
 
     /* DISCRIMINANT 2 — LE PRÉCHARGEMENT DE LA VUE EST TERMINÉ, et avec lui
        le rendu qui le suit (voir l'en-tête). Ferme « la vue a été
-       redessinée par le préchargement, pas par l'annulation ». Le dernier
-       projet entre dans _loadedProjectIds à la fin de son chargement ; le
-       rendu qui attend leur ensemble part dans les microtâches suivantes,
-       donc avant que cette lecture ne s'exécute. */
-    await expect.poll(() => page.evaluate(async () => {
-        const { store } = await import(new URL('js/store.js', document.baseURI).href);
-        return store.getProjects().every(p => store._loadedProjectIds.has(p.id));
-    }), { message: 'tous les projets du compte chargés', timeout: 30_000 }).toBe(true);
+       redessinée par le préchargement, pas par l'annulation ». */
+    await attendrePrechargement(page);
 
     await annuler(page);
 
