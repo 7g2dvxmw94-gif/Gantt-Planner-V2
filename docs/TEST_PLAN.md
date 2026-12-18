@@ -187,6 +187,7 @@ La date à laquelle on fait le point d'avancement (« status date » de MS Proje
 | 4 | Dates | Sélectionner 01/04 - 15/04 | Dates enregistrées | |
 | 5 | Création | Cliquer "Créer" | Tâche apparaît dans Gantt | |
 | 6 | Affichage | Vérifier le diagramme | Barre de tâche visible | |
+| 7 | Enregistrement refusé | Créer une tâche alors que la base refuse l'écriture | La tâche reste à l'écran, l'échec est consigné au journal de synchronisation et son indicateur s'allume dans la barre d'outils (`indicateur-synchro-echec.spec.js`) | |
 
 ---
 
@@ -710,6 +711,7 @@ A, B « Jean Dupont » ; C « jean dupont » ; D « Élodie Martin » ; E sans r
 |-----------|--------|------------------|-----|
 | Ctrl+Z | Annuler | Dernière action annulée | |
 | Ctrl+Z | Annuler une suppression dont l'écriture est encore en vol (réseau lent) | La tâche revient à l'écran ET reste en base : l'annulation attend la fin du DELETE avant de réécrire (`annulation-suppression-en-vol.spec.js`) | |
+| Ctrl+Z | Annuler alors que la base refuse la réécriture de l'annulation | « Action annulée » paraît, l'échec est consigné au journal de synchronisation et son indicateur s'allume (`indicateur-synchro-echec.spec.js`) | |
 | Ctrl+Z | Annuler depuis le Tableau de bord, les Coûts ou les Ressources | La vue affichée montre aussitôt l'état annulé, sans changer de vue (`annulation-vues-a-jour.spec.js`) | |
 | Ctrl+Y | Rétablir | Action rétablie | |
 | Ctrl+F | Rechercher | Barre de recherche ouverte | |

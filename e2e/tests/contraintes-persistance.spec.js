@@ -143,12 +143,13 @@ test('une tâche garde sa contrainte de date en base, et une contrainte illisibl
         .toEqual({ constraintType: 'MFO', constraintDate: '2026-06-12' });
 
     /* DISCRIMINANT 2 — LA BASE N'A REFUSÉ AUCUNE LIGNE.
-       importProject() journalise « [importProject] upsertTask failed » pour
-       chaque tâche que PostgREST refuse. Ferme « la tâche a été rejetée en
-       entier » : faute de colonne (migration absente), parce qu'une date
-       comme '2026-02-30' serait partie telle quelle, ou parce qu'un type
-       inconnu aurait heurté la contrainte CHECK. Le message montre l'erreur
-       de la base. Passe avant comme après. */
+       supabaseStore.upsertTask() journalise « [supabaseStore] upsertTask »
+       en console.error pour chaque tâche que PostgREST refuse. Ferme « la
+       tâche a été rejetée en entier » : faute de colonne (migration
+       absente), parce qu'une date comme '2026-02-30' serait partie telle
+       quelle, ou parce qu'un type inconnu aurait heurté la contrainte
+       CHECK. Le message montre l'erreur de la base. Passe avant comme
+       après. */
     expect(erreurs.filter(e => /upsertTask/.test(e)), 'aucune écriture de tâche refusée par la base')
         .toEqual([]);
 
