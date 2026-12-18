@@ -153,6 +153,7 @@
 | 2 | Suppression | Cliquer "Supprimer" | Confirmation demandée | |
 | 3 | Confirmation | Cliquer "Confirmer" | Projet supprimé et retiré | |
 | 4 | Vérification | Vérifier la liste | Projet n'existe plus | |
+| 5 | Suppression refusée | Supprimer un projet alors que la base refuse | Le refus est annoncé par un toast d'erreur ; « Projet supprimé » ne paraît pas (`ecritures-erreurs-avalees.spec.js`) | |
 
 ---
 
@@ -288,6 +289,7 @@ La date à laquelle on fait le point d'avancement (« status date » de MS Proje
 | 3 | Confirmation | Cliquer "Oui" | Tâche supprimée du Gantt | |
 | 4 | Vérification | Vérifier la liste | Tâche n'existe plus | |
 | 5 | Ordre après suppression | Créer A, B, C ; supprimer B ; créer D | A, C et D ont trois ordres distincts : D n'hérite pas de celui de C (`ordre-nouvelle-tache.spec.js`) | |
+| 6 | Suppression refusée | Supprimer une tâche alors que la base refuse | L'échec est consigné au journal de synchronisation et son indicateur s'allume (`ecritures-erreurs-avalees.spec.js`) | |
 ---
 
 ### B10. Sélection multiple
