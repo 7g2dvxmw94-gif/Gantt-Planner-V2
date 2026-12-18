@@ -196,22 +196,36 @@ function rowToBaseline(row) {
 
 /* ---- Supabase Store API ---- */
 
-/* ---- Ecritures de tache en vol, par id ----
-   Le garde-fou des projets (store.js, _projectWrites), pour les taches :
-   deleteTask() attend les ecritures encore en vol de la tache avant
-   d'emettre son DELETE. upsertTask() est un UPSERT : une creation ou une
-   mise a jour arrivee APRES la suppression recreerait la ligne, et la
-   tache supprimee reviendrait au rechargement
-   (tache-supprimee-pendant-creation.spec.js). Place ici, au plus bas,
-   pour couvrir tous les appelants, y compris ceux qui n'attendent pas
-   leur ecriture. Les promesses suivies avalent les erreurs : un echec
-   reseau ne doit ni bloquer la suppression ni devenir un rejet non gere. */
+/* ---- Ecritures en vol, par entite et par id ----
+   Le garde-fou des projets (store.js, _projectWrites), pour les taches et
+   les ressources : une ecriture qui DEPEND d'une ligne attend que les
+   ecritures encore en vol de cette ligne soient reglees.
+   - deleteTask() / deleteResource() : upsert* est un UPSERT ; une
+     creation arrivee APRES la suppression recreerait la ligne, et la
+     tache supprimee reviendrait au rechargement
+     (tache-supprimee-pendant-creation.spec.js).
+   - linkResourceToProject() et syncTaskAssignees() : project_resources
+     et task_assignees referencent resources(id) (et tasks(id)) ; un lien
+     arrive AVANT sa ressource est refuse par la cle etrangere. La fenetre
+     de ressource n'attend pas sa creation, et un import qui l'emprunte
+     aussitot perdait son rattachement
+     (ressource-empruntee-en-vol.spec.js).
+   Place ici, au plus bas, pour couvrir tous les appelants, y compris ceux
+   qui n'attendent pas leur ecriture. Les promesses suivies avalent les
+   erreurs : un echec reseau ne doit ni bloquer l'ecriture qui attend ni
+   devenir un rejet non gere. */
 const _ecrituresTache = new Map();
+const _ecrituresRessource = new Map();
 
-function enregistrerEcritureTache(id, ecriture) {
-    const reglee = Promise.allSettled([_ecrituresTache.get(id), ecriture]).then(() => {});
-    _ecrituresTache.set(id, reglee);
-    reglee.then(() => { if (_ecrituresTache.get(id) === reglee) _ecrituresTache.delete(id); });
+function enregistrerEcriture(carte, id, ecriture) {
+    const reglee = Promise.allSettled([carte.get(id), ecriture]).then(() => {});
+    carte.set(id, reglee);
+    reglee.then(() => { if (carte.get(id) === reglee) carte.delete(id); });
+}
+
+/** Rend la main une fois reglees les ecritures en vol des ids donnes. */
+function attendreEcrituresEnVol(carte, ids) {
+    return Promise.all(ids.map(id => carte.get(id)).filter(Boolean));
 }
 
 export const supabaseStore = {
@@ -321,7 +335,7 @@ export const supabaseStore = {
            l'attendre deux fois l'enverrait deux fois. */
         const ligne = taskToRow(task);
         const ecriture = (async () => supabase.from('tasks').upsert(ligne))();
-        enregistrerEcritureTache(task.id, ecriture);
+        enregistrerEcriture(_ecrituresTache, task.id, ecriture);
         const { error } = await ecriture;
         if (error) {
             console.error('[supabaseStore] upsertTask:', error);
@@ -331,8 +345,7 @@ export const supabaseStore = {
 
     async deleteTask(taskId) {
         // Attendre les ecritures de cette tache encore en vol (voir plus haut).
-        const enVol = _ecrituresTache.get(taskId);
-        if (enVol) await enVol;
+        await attendreEcrituresEnVol(_ecrituresTache, [taskId]);
         const { error } = await supabase
             .from('tasks')
             .delete()
@@ -341,6 +354,10 @@ export const supabaseStore = {
     },
 
     async syncTaskAssignees(taskId, assigneeIds) {
+        /* task_assignees reference la tache et chaque ressource : attendre
+           leurs ecritures encore en vol (voir plus haut). */
+        await attendreEcrituresEnVol(_ecrituresTache, [taskId]);
+        await attendreEcrituresEnVol(_ecrituresRessource, assigneeIds);
         // Supprimer les anciens, insérer les nouveaux
         await supabase.from('task_assignees').delete().eq('task_id', taskId);
         if (assigneeIds.length) {
@@ -398,6 +415,9 @@ export const supabaseStore = {
 
     /** Rattache une ressource a un projet. Idempotent. */
     async linkResourceToProject(projectId, resourceId) {
+        /* project_resources reference la ressource : attendre ses
+           ecritures encore en vol (voir plus haut). */
+        await attendreEcrituresEnVol(_ecrituresRessource, [resourceId]);
         const { error } = await supabase
             .from('project_resources')
             .upsert({ project_id: projectId, resource_id: resourceId },
@@ -434,9 +454,12 @@ export const supabaseStore = {
     },
 
     async upsertResource(resource) {
-        const { error } = await supabase
-            .from('resources')
-            .upsert(resourceToRow(resource));
+        /* Ligne figee a l'appel, requete en promesse unique : meme raison
+           qu'upsertTask(). */
+        const ligne = resourceToRow(resource);
+        const ecriture = (async () => supabase.from('resources').upsert(ligne))();
+        enregistrerEcriture(_ecrituresRessource, resource.id, ecriture);
+        const { error } = await ecriture;
         if (error) {
             console.error('[supabaseStore] upsertResource:', error);
             throw error;
@@ -444,6 +467,8 @@ export const supabaseStore = {
     },
 
     async deleteResource(resourceId) {
+        // Attendre les ecritures de cette ressource encore en vol (voir plus haut).
+        await attendreEcrituresEnVol(_ecrituresRessource, [resourceId]);
         const { error } = await supabase
             .from('resources')
             .delete()
