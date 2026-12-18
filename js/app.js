@@ -132,6 +132,20 @@ class App {
             }
         });
 
+        /* Annuler et Rétablir remplacent les données d'un bloc. L'écouteur
+           ci-dessus redessine le Gantt (le sien, gantt-renderer.js), le
+           Tableau et le WBS ; ces trois vues-ci n'ont pas d'écouteur, et
+           gardaient l'état d'avant l'annulation jusqu'au prochain
+           changement de vue (annulation-vues-a-jour.spec.js). 'undo' et
+           'redo' sont émis avant l'enregistrement en base : la vue suit
+           aussitôt, comme le Gantt. */
+        const vuesSansEcouteur = new Set(['resources', 'dashboard', 'costs']);
+        const suivreAnnulation = () => {
+            if (vuesSansEcouteur.has(this._activeView)) this._refreshCurrentView();
+        };
+        store.on('undo', suivreAnnulation);
+        store.on('redo', suivreAnnulation);
+
         store.on('project:change', () => { this._applyRoleGating(); this._majConflitsBtn(); });
         this._majConflitsBtn();
 
