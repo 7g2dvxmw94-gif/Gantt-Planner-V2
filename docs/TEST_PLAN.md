@@ -713,6 +713,7 @@ A, B « Jean Dupont » ; C « jean dupont » ; D « Élodie Martin » ; E sans r
 | Ctrl+Z | Annuler | Dernière action annulée | |
 | Ctrl+Z | Annuler une suppression dont l'écriture est encore en vol (réseau lent) | La tâche revient à l'écran ET reste en base : l'annulation attend la fin du DELETE avant de réécrire (`annulation-suppression-en-vol.spec.js`) | |
 | Ctrl+Z | Annuler alors que la base refuse la réécriture de l'annulation | « Action annulée » paraît, l'échec est consigné au journal de synchronisation et son indicateur s'allume (`indicateur-synchro-echec.spec.js`) | |
+| Ctrl+Z | Annuler depuis le Tableau de bord, les Coûts ou les Ressources | La vue affichée montre aussitôt l'état annulé, sans changer de vue (`annulation-vues-a-jour.spec.js`) | |
 | Ctrl+Y | Rétablir | Action rétablie | |
 | Ctrl+F | Rechercher | Barre de recherche ouverte | |
 | Ctrl+D | Thème | Mode sombre/clair basculé | |
