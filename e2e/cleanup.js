@@ -159,10 +159,10 @@ async function onAppPage(page, ids) {
     }
 }
 
-/** La relecture finale n'est pas un luxe : supabaseStore.deleteProject()
- *  journalise l'erreur de la RPC sans la propager, donc la promesse tient
- *  même quand la ligne est toujours là. Sans vérification, un nettoyage en
- *  échec serait exactement aussi silencieux que l'absence de nettoyage. */
+/** La relecture finale n'est pas un luxe : chaque suppression ci-dessous
+ *  avale son rejet (.catch), pour que toutes soient tentées ; seule la
+ *  relecture dit lesquelles ont tenu. Sans elle, un nettoyage en échec
+ *  serait exactement aussi silencieux que l'absence de nettoyage. */
 async function purgeIn(target, ids) {
     return target.evaluate(async (projectIds) => {
         const { store } = await import(new URL('js/store.js', document.baseURI).href);

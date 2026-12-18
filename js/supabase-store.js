@@ -285,14 +285,20 @@ export const supabaseStore = {
         const { error } = await supabase
             .from('project_members')
             .upsert({ project_id: projectId, user_id: userId, role, joined_at: new Date().toISOString() });
-        if (error) console.error('[supabaseStore] addProjectMember:', error);
+        if (error) {
+            console.error('[supabaseStore] addProjectMember:', error);
+            throw error;
+        }
     },
 
     async deleteProject(projectId) {
         const { error } = await supabase.rpc('delete_project', {
             p_project_id: projectId,
         });
-        if (error) console.error('[supabaseStore] deleteProject:', error);
+        if (error) {
+            console.error('[supabaseStore] deleteProject:', error);
+            throw error;
+        }
     },
 
     /* ---- TASKS ---- */
@@ -350,7 +356,10 @@ export const supabaseStore = {
             .from('tasks')
             .delete()
             .eq('id', taskId);
-        if (error) console.error('[supabaseStore] deleteTask:', error);
+        if (error) {
+            console.error('[supabaseStore] deleteTask:', error);
+            throw error;
+        }
     },
 
     async syncTaskAssignees(taskId, assigneeIds) {
@@ -359,11 +368,18 @@ export const supabaseStore = {
         await attendreEcrituresEnVol(_ecrituresTache, [taskId]);
         await attendreEcrituresEnVol(_ecrituresRessource, assigneeIds);
         // Supprimer les anciens, insérer les nouveaux
-        await supabase.from('task_assignees').delete().eq('task_id', taskId);
+        const { error: errSuppr } = await supabase.from('task_assignees').delete().eq('task_id', taskId);
+        if (errSuppr) {
+            console.error('[supabaseStore] syncTaskAssignees (suppression):', errSuppr);
+            throw errSuppr;
+        }
         if (assigneeIds.length) {
             const rows = assigneeIds.map(rid => ({ task_id: taskId, resource_id: rid }));
             const { error } = await supabase.from('task_assignees').insert(rows);
-            if (error) console.error('[supabaseStore] syncTaskAssignees:', error);
+            if (error) {
+                console.error('[supabaseStore] syncTaskAssignees:', error);
+                throw error;
+            }
         }
     },
 
@@ -473,7 +489,10 @@ export const supabaseStore = {
             .from('resources')
             .delete()
             .eq('id', resourceId);
-        if (error) console.error('[supabaseStore] deleteResource:', error);
+        if (error) {
+            console.error('[supabaseStore] deleteResource:', error);
+            throw error;
+        }
     },
 
     /* ---- BASELINES ---- */
@@ -565,10 +584,16 @@ export const supabaseStore = {
                 .from('baselines')
                 .update({ name: row.name, tasks_snapshot: row.tasks_snapshot })
                 .eq('id', baseline.id);
-            if (error) console.error('[supabaseStore] upsertBaseline update:', error);
+            if (error) {
+                console.error('[supabaseStore] upsertBaseline update:', error);
+                throw error;
+            }
         } else {
             const { error } = await supabase.from('baselines').insert(row);
-            if (error) console.error('[supabaseStore] upsertBaseline insert:', error);
+            if (error) {
+                console.error('[supabaseStore] upsertBaseline insert:', error);
+                throw error;
+            }
         }
     },
 
@@ -607,7 +632,10 @@ export const supabaseStore = {
         const { error } = await supabase.rpc('upsert_user_settings', {
             p_customization: customization,
         });
-        if (error) console.error('[supabaseStore] upsertUserSettings:', error);
+        if (error) {
+            console.error('[supabaseStore] upsertUserSettings:', error);
+            throw error;
+        }
     },
 
     /* ---- NOTIFICATIONS ---- */
@@ -635,14 +663,16 @@ export const supabaseStore = {
     },
 
     async markNotificationRead(notifId) {
-        await supabase
+        const { error } = await supabase
             .from('notifications')
             .update({ read_at: new Date().toISOString() })
             .eq('id', notifId);
+        if (error) throw error;
     },
 
     async deleteNotification(notifId) {
-        await supabase.from('notifications').delete().eq('id', notifId);
+        const { error } = await supabase.from('notifications').delete().eq('id', notifId);
+        if (error) throw error;
     },
 
     async notifyTaskDeleted(projectId, taskName) {
@@ -650,7 +680,10 @@ export const supabaseStore = {
             p_project_id: projectId,
             p_task_name:  taskName,
         });
-        if (error) console.error('[supabaseStore] notifyTaskDeleted:', error);
+        if (error) {
+            console.error('[supabaseStore] notifyTaskDeleted:', error);
+            throw error;
+        }
     },
 
     async notifyProjectShared(projectId, email, role) {
@@ -659,7 +692,10 @@ export const supabaseStore = {
             p_email:      email,
             p_role:       role,
         });
-        if (error) console.error('[supabaseStore] notifyProjectShared:', error);
+        if (error) {
+            console.error('[supabaseStore] notifyProjectShared:', error);
+            throw error;
+        }
     },
 
     /* ---- PROJECT HISTORY ---- */
@@ -714,7 +750,10 @@ export const supabaseStore = {
             p_entity_type: entityType || null,
             p_entity_name: entityName || null,
         });
-        if (error) console.error('[supabaseStore] logHistory ERROR (run migration 014):', error);
+        if (error) {
+            console.error('[supabaseStore] logHistory:', error);
+            throw error;
+        }
     },
 
     async notifyProjectRemoved(projectId, userId, role) {
