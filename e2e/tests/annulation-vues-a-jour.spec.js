@@ -26,6 +26,13 @@ import { createProject, deleteActiveProject } from '../helpers.js';
  * (_renderDashboard, _renderCostsView, _renderResourceView). Réunis, le
  * premier échec masquerait les suivants.
  *
+ * PREMIER ROUGE LU (run 50248808097) : 2 failed au lieu de 3. Le test des
+ * Ressources passait sans correctif. La vue Ressources précharge TOUS les
+ * projets du compte, puis se redessine (app.js, _switchView) ; sur le
+ * compte partagé, ce rendu tardif tombait après Ctrl+Z et effaçait la
+ * carte, défaut ou pas. Le banc, à un seul projet, le rendait avant. Le
+ * test attend désormais la fin du préchargement avant d'annuler.
+ *
  * LE ROUGE ATTENDU POUR LE COMMIT DE TEST : 3 failed, chacun sur
  * l'assertion centrale « la vue montre l'état annulé ». Les
  * discriminants passent. */
@@ -142,9 +149,20 @@ test('Ctrl+Z depuis la vue Ressources la redessine', async ({ page }) => {
        rien ». */
     await expect(carte, 'ressource affichée après sa création').toBeVisible({ timeout: 10_000 });
 
+    /* DISCRIMINANT 2 — LE PRÉCHARGEMENT DE LA VUE EST TERMINÉ, et avec lui
+       le rendu qui le suit (voir l'en-tête). Ferme « la vue a été
+       redessinée par le préchargement, pas par l'annulation ». Le dernier
+       projet entre dans _loadedProjectIds à la fin de son chargement ; le
+       rendu qui attend leur ensemble part dans les microtâches suivantes,
+       donc avant que cette lecture ne s'exécute. */
+    await expect.poll(() => page.evaluate(async () => {
+        const { store } = await import(new URL('js/store.js', document.baseURI).href);
+        return store.getProjects().every(p => store._loadedProjectIds.has(p.id));
+    }), { message: 'tous les projets du compte chargés', timeout: 30_000 }).toBe(true);
+
     await annuler(page);
 
-    /* DISCRIMINANT 2 — L'ANNULATION A EU LIEU DANS LES DONNÉES. Ferme
+    /* DISCRIMINANT 3 — L'ANNULATION A EU LIEU DANS LES DONNÉES. Ferme
        « Ctrl+Z a annulé autre chose, ou rien ». */
     const dansLeStore = await page.evaluate(async (nom) => {
         const { store } = await import(new URL('js/store.js', document.baseURI).href);
