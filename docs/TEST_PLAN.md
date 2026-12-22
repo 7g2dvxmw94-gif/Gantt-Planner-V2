@@ -154,6 +154,7 @@
 | 3 | Confirmation | Cliquer "Confirmer" | Projet supprimé et retiré | |
 | 4 | Vérification | Vérifier la liste | Projet n'existe plus | |
 | 5 | Suppression refusée | Supprimer un projet alors que la base refuse | Le refus est annoncé par un toast d'erreur ; « Projet supprimé » ne paraît pas (`ecritures-erreurs-avalees.spec.js`) | |
+| 6 | Projet importé supprimé aussitôt | Importer un projet JSON, puis le supprimer avant la fin de son enregistrement | La suppression attend l'enregistrement : le projet n'est plus en base (`projet-importe-supprime-en-vol.spec.js`) | |
 
 ---
 
