@@ -1345,7 +1345,7 @@ class SettingsPanel {
     /* ---- Actions ---- */
 
     _applyUserInitials(userName) {
-        const avatar = document.querySelector('.header-actions .avatar');
+        const avatar = document.getElementById('settingsBtn');
         if (!avatar) return;
         if (this._getCustomization('avatarPhoto')) return; // photo takes priority
         const custom = this._getCustomization('initials');
@@ -1410,7 +1410,7 @@ class SettingsPanel {
     }
 
     _applyAvatarPhoto(dataUrl) {
-        const avatar = document.querySelector('.header-actions .avatar');
+        const avatar = document.getElementById('settingsBtn');
         if (!avatar) return;
         if (dataUrl) {
             avatar.style.backgroundImage = `url(${dataUrl})`;
