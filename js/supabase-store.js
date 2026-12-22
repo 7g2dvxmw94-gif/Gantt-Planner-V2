@@ -340,7 +340,18 @@ export const supabaseStore = {
            unique : une requete Supabase part a chaque attente, et
            l'attendre deux fois l'enverrait deux fois. */
         const ligne = taskToRow(task);
-        const ecriture = (async () => supabase.from('tasks').upsert(ligne))();
+        /* tasks.parent_id reference tasks(id) : une sous-tache arrivee avant
+           sa phase serait refusee. Attendre d'abord les ecritures de la
+           phase encore en vol (voir plus haut ; sous-tache-avant-phase.spec.js).
+           Elles sont lues A L'APPEL, avant que celle-ci ne s'enregistre :
+           chaque ecriture n'attend que des ecritures plus anciennes, si bien
+           qu'une boucle de parents ne peut pas les faire s'attendre l'une
+           l'autre. */
+        const phaseEnVol = task.parentId ? attendreEcrituresEnVol(_ecrituresTache, [task.parentId]) : null;
+        const ecriture = (async () => {
+            if (phaseEnVol) await phaseEnVol;
+            return supabase.from('tasks').upsert(ligne);
+        })();
         enregistrerEcriture(_ecrituresTache, task.id, ecriture);
         const { error } = await ecriture;
         if (error) {
