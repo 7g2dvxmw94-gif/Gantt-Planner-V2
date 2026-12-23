@@ -471,7 +471,12 @@ export const collaborationUI = {
             copyBtn.title = 'Copier le lien d\'invitation';
             copyBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
             copyBtn.addEventListener('click', () => {
-                const link = `${window.location.origin}/invite.html?token=${inv.token}`;
+                /* Le lien se résout depuis la page courante, comme celui de
+                   la création (collaboration.js, inviteUser) : sur GitHub
+                   Pages l'application vit sous /Gantt-Planner-V2/, et
+                   window.location.origin seul menait à une page 404. */
+                const link = new URL(`invite.html?token=${encodeURIComponent(inv.token)}`,
+                                     window.location.href).href;
                 navigator.clipboard.writeText(link).then(() => {
                     copyBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>';
                     setTimeout(() => {
