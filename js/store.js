@@ -1459,7 +1459,13 @@ class Store {
             console.warn(`[store] upsert ignoré : projet ${project.id} déjà supprimé`);
             return;
         }
-        return supabaseStore.upsertProject(project, userId);
+        /* Inscrite dans _projectWrites, comme celle d'updateProject() :
+           deleteProject() attend ainsi la création, la duplication ou
+           l'import d'un projet encore en route. Sans cela, un projet importé
+           puis supprimé aussitôt voyait delete_project partir avant
+           upsert_project : la base répondait « Permission denied », la
+           création arrivait ensuite, et le projet restait en base. */
+        return this._trackProjectWrite(project.id, supabaseStore.upsertProject(project, userId));
     }
 
     _trackProjectWrite(projectId, promise) {

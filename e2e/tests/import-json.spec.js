@@ -48,7 +48,12 @@ test('réimporter un export JSON restaure un projet identique', async ({ page })
         buffer: readFileSync(filePath),
     });
 
-    await expect(page.locator('#toastContainer .toast', { hasText: `"${projectName}"` })).toBeVisible({ timeout: 10_000 });
+    /* Le toast d'IMPORT, pas n'importe quel toast portant le nom : celui de
+       la création (« "X" créé ») est encore affiché, et l'attente filait
+       avant la fin de l'import. Les vérifications suivantes portaient alors
+       sur le projet d'origine, du même nom, et le nettoyage supprimait la
+       copie en pleine écriture (run 51154527729, ligne flaky). */
+    await expect(page.locator('#toastContainer .toast', { hasText: `Projet "${projectName}" importé` })).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('#projectName')).toHaveText(projectName);
     await expect(page.locator('.gantt-bar[data-task-id]').filter({ hasText: taskName })).toBeVisible({ timeout: 10_000 });
 
