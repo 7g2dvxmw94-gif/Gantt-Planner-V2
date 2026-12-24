@@ -312,9 +312,13 @@ export const collaborationUI = {
 
         // Bind invite button
         document.getElementById('shareInviteBtn').onclick = () => this._handleInvite();
-        document.getElementById('shareEmailInput').addEventListener('keydown', (e) => {
+        /* Affecté, pas ajouté : la fenêtre, créée une fois, se rouvre.
+           addEventListener empilait un écouteur par ouverture, et Entrée
+           envoyait autant d'invitations, donc d'e-mails, à la même
+           adresse. */
+        document.getElementById('shareEmailInput').onkeydown = (e) => {
             if (e.key === 'Enter') this._handleInvite();
-        });
+        };
 
         await this._loadData();
     },
