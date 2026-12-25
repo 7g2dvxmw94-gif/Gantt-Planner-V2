@@ -304,11 +304,12 @@ export const collaborationUI = {
             }
         }
 
-        const isOwnerOrEditor = this._currentRole === 'owner' || this._currentRole === 'editor';
-
-        // Show/hide invite section based on role
+        /* Seul le propriétaire invite : invite_to_project refuse tout autre
+           rôle (règle écrite aussi dans la migration 035). Montrer le
+           formulaire à l'éditeur lui proposait une action vouée à l'échec. */
+        const isOwner = this._currentRole === 'owner';
         const inviteSection = document.getElementById('shareInviteSection');
-        if (inviteSection) inviteSection.style.display = isOwnerOrEditor ? '' : 'none';
+        if (inviteSection) inviteSection.style.display = isOwner ? '' : 'none';
 
         // Bind invite button
         document.getElementById('shareInviteBtn').onclick = () => this._handleInvite();
@@ -451,7 +452,11 @@ export const collaborationUI = {
         section.style.display = '';
         container.innerHTML = '';
 
-        const isOwnerOrEditor = this._currentRole === 'owner' || this._currentRole === 'editor';
+        /* Seul le propriétaire annule une invitation. Pour l'éditeur, la
+           politique « invitations: delete if owner or inviter » filtrait la
+           suppression sans erreur : la ligne disparaissait de la fenêtre,
+           et l'invitation restait valable. */
+        const isOwner = this._currentRole === 'owner';
 
         pending.forEach(inv => {
             const row = document.createElement('div');
@@ -489,7 +494,7 @@ export const collaborationUI = {
             row.appendChild(metaSpan);
             row.appendChild(copyBtn);
 
-            if (isOwnerOrEditor) {
+            if (isOwner) {
                 const cancelBtn = document.createElement('button');
                 cancelBtn.className = 'share-action-btn danger';
                 cancelBtn.title = 'Annuler l\'invitation';
