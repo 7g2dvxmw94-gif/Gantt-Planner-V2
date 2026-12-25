@@ -527,6 +527,12 @@ export const collaborationUI = {
         const btn = document.getElementById('shareInviteBtn');
         const msgEl = document.getElementById('shareInviteMsg');
 
+        /* Un envoi est déjà en cours. Le bouton désactivé n'arrête que les
+           clics : un second appui sur Entrée relançait l'invitation, avec
+           la même adresse encore dans le champ, et l'invité recevait deux
+           e-mails. */
+        if (btn.disabled) return;
+
         const email = emailInput.value.trim().toLowerCase();
         if (!email || !email.includes('@')) {
             _showMsg(msgEl, 'error', 'Adresse email invalide.');
