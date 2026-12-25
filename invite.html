@@ -335,10 +335,17 @@
 
             /* L'invitation est desormais nominative : accept_invitation refuse
                si l'utilisateur connecte n'a pas cette adresse. On l'affiche
-               donc en clair pour eviter toute confusion. */
-            document.getElementById('projectName').insertAdjacentHTML('afterend',
-                `<p style="font-size:.85rem;opacity:.7;margin:.4rem 0 0">`
-                + `Invitation destinée à <strong>${inv.email}</strong></p>`);
+               donc en clair pour eviter toute confusion.
+               En texte, jamais en HTML : l'adresse est choisie par celui qui
+               invite, et invite_to_project laisse passer les chevrons. Inseree
+               par insertAdjacentHTML, elle faisait interpreter du balisage a
+               qui ouvrait le lien. */
+            const destinataire = document.createElement('p');
+            destinataire.style.cssText = 'font-size:.85rem;opacity:.7;margin:.4rem 0 0';
+            const adresse = document.createElement('strong');
+            adresse.textContent = inv.email;
+            destinataire.append('Invitation destinée à ', adresse);
+            document.getElementById('projectName').after(destinataire);
 
             const roleLabels = { editor: 'Éditeur', viewer: 'Lecteur', owner: 'Propriétaire' };
             const roleEl = document.getElementById('roleBadge');
@@ -374,9 +381,12 @@
                 } catch (err) {
                     btn.disabled = false;
                     btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Accepter l\'invitation';
-                    document.querySelector('#inviteState').insertAdjacentHTML('afterbegin',
-                        `<div class="alert alert-error">${err.message || 'Une erreur est survenue.'}</div>`
-                    );
+                    /* En texte : le refus de accept_invitation reprend l'adresse
+                       de l'invitation (« Cette invitation est destinee a … »). */
+                    const alerte = document.createElement('div');
+                    alerte.className = 'alert alert-error';
+                    alerte.textContent = err.message || 'Une erreur est survenue.';
+                    document.querySelector('#inviteState').prepend(alerte);
                 }
             });
 
