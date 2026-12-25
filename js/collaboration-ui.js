@@ -552,7 +552,7 @@ export const collaborationUI = {
             } else {
                 const link = result.link;
                 const project = store.getActiveProject();
-                const projectName = project?.name || 'Gantt Planner';
+                const projectName = project?.name || 'Gantly';
 
                 _showMsg(msgEl, 'success', `Invitation créée pour ${email}.`);
 
@@ -583,7 +583,7 @@ export const collaborationUI = {
                 // Send by email button (mailto)
                 const mailSubject = encodeURIComponent(`Invitation à collaborer sur "${projectName}"`);
                 const mailBody = encodeURIComponent(
-                    `Bonjour,\n\nVous avez été invité à collaborer sur le projet "${projectName}" dans Gantt Planner.\n\nCliquez sur le lien ci-dessous pour accepter l'invitation :\n${link}\n\nCe lien est valable 7 jours.\n\nCordialement`
+                    `Bonjour,\n\nVous avez été invité à collaborer sur le projet "${projectName}" dans Gantly.\n\nCliquez sur le lien ci-dessous pour accepter l'invitation :\n${link}\n\nCe lien est valable 7 jours.\n\nCordialement`
                 );
                 const mailBtn = document.createElement('a');
                 mailBtn.href = `mailto:${email}?subject=${mailSubject}&body=${mailBody}`;
