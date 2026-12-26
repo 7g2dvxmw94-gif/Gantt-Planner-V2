@@ -3,7 +3,7 @@
    Gantly - Step 2
    ======================================== */
 
-import { store } from './store.js';
+import { store, PERMIT_STATUSES } from './store.js';
 import { supabaseStore } from './supabase-store.js';
 import { formatDateISO, formatDateDisplay, addDays, syncLog, parseISO, escapeHtml,
          workingDaysBetween, addWorkingDays, contrainteDe, libelleContrainte,
@@ -479,7 +479,11 @@ class GanttInteractions {
             html += `<div class="gtt-row"><span class="gtt-icon" style="color:${statusColor};font-weight:700;">${statusIcon}</span><span style="color:${statusColor};font-weight:600;">${statusLabel}</span></div>`;
         } else if (task.isPermit) {
             html += `<div class="gtt-row"><span class="gtt-icon">\ud83d\udcc5</span><span>${fmt(task.depositDate || task.startDate)} \u2192 ${fmt(task.decisionDate || task.endDate)}</span></div>`;
-            if (task.permitStatus) html += `<div class="gtt-row"><span class="gtt-icon">\ud83c\udff7</span><span>${t(`permit.status.${task.permitStatus}`)}</span></div>`;
+            /* Un statut hors liste vient tel quel de la base (texte libre) :
+               t() renvoyait alors la cle brute, statut compris, sans
+               l'echapper. Comme sur la carte des permis : libelle traduit
+               pour un statut connu, texte echappe sinon. */
+            if (task.permitStatus) html += `<div class="gtt-row"><span class="gtt-icon">\ud83c\udff7</span><span>${PERMIT_STATUSES[task.permitStatus] ? t(`permit.status.${task.permitStatus}`) : escapeHtml(task.permitStatus)}</span></div>`;
             if (task.permitDossier) html += `<div class="gtt-row"><span class="gtt-icon">\ud83d\udccb</span><span>N\u00b0 ${escapeHtml(task.permitDossier)}</span></div>`;
         } else {
             html += `<div class="gtt-row"><span class="gtt-icon">\ud83d\udcc5</span><span>${fmt(task.startDate)} \u2192 ${fmt(task.endDate)}</span></div>`;
