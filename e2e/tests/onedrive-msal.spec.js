@@ -15,6 +15,10 @@ import { waitForAppReady } from '../helpers.js';
  * LA RÈGLE : charger MSAL 2.38.3 depuis jsDelivr, hôte déjà utilisé pour
  * supabase-js. Même version : aucun changement d'API.
  *
+ * DEPUIS LE 26/12/2026, le site sert lui-même ce fichier
+ * (js/vendor/msal-browser-2.38.3.min.js, identique) : jsDelivr, qui sert
+ * n'importe quel paquet, a quitté la CSP (csp-hotes-generiques.spec.js).
+ *
  * Le test appelle le chargeur réel (_loadMsalScript) ; il ne se connecte
  * à rien chez Microsoft.
  *
