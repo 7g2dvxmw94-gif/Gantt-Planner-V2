@@ -503,14 +503,20 @@
                toujours sur index.html au lieu de revenir a son invitation, et
                devait retrouver l'email d'invitation pour recommencer.
                On n'accepte qu'une URL relative au meme site : une redirection
-               ouverte vers un domaine tiers serait exploitable en hameconnage. */
+               ouverte vers un domaine tiers serait exploitable en hameconnage.
+               L'origine ne suffit pas : un chemin qui commence par « // »
+               (« /.//domaine/ », « /%2e//domaine/ ») passe ce controle, et le
+               navigateur le relit comme une adresse vers un autre domaine. On
+               garde donc l'adresse complete, et seulement sous le dossier de
+               l'outil. */
             const wanted = params.get('redirect') || '';
             let destination = 'index.html';
             if (wanted) {
                 try {
                     const u = new URL(wanted, window.location.origin);
-                    if (u.origin === window.location.origin) {
-                        destination = u.pathname + u.search + u.hash;
+                    const dossier = window.location.pathname.replace(/[^/]*$/, '');
+                    if (u.origin === window.location.origin && u.pathname.startsWith(dossier)) {
+                        destination = u.href;
                     }
                 } catch { /* URL invalide : on garde index.html */ }
             }
