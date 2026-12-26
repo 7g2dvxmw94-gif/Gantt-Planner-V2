@@ -5684,7 +5684,7 @@ thead{display:table-header-group}
             <div class="dashboard-card">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem;">
                     <h3 style="margin:0;">${t('dashboard.alerts', { count: allNotifs.length })}</h3>
-                    ${allNotifs.length > 0 ? `<button id="dashClearAllAlerts" style="background:none;border:none;cursor:pointer;font-size:0.75rem;color:#9ca3af;padding:0;transition:color .15s;" onmouseenter="this.style.color='#EF4444'" onmouseleave="this.style.color='#9ca3af'">Tout supprimer</button>` : ''}
+                    ${allNotifs.length > 0 ? `<button id="dashClearAllAlerts" class="dashboard-alerts-clear">Tout supprimer</button>` : ''}
                 </div>
                 ${allNotifs.length === 0
                     ? `<div class="notif-empty">${t('dashboard.noAlerts')}</div>`

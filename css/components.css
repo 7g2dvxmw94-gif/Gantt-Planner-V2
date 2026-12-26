@@ -1327,6 +1327,24 @@ textarea.input {
     letter-spacing: .5px;
 }
 
+/* « Tout supprimer » des alertes du Tableau de bord. Son survol était
+   porté par des attributs onmouseenter/onmouseleave, que la CSP de la page
+   refuse : il passe ici, avec le focus clavier. */
+.dashboard-alerts-clear {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 0.75rem;
+    color: #9ca3af;
+    padding: 0;
+    transition: color .15s;
+}
+
+.dashboard-alerts-clear:hover,
+.dashboard-alerts-clear:focus-visible {
+    color: #EF4444;
+}
+
 .dashboard-kpi-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
