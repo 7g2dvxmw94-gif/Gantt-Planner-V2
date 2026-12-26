@@ -5817,7 +5817,7 @@ thead{display:table-header-group}
             const barColor = task.progress > 0 ? 'var(--color-primary)' : 'var(--border-default,#E2E8F0)';
             return `<tr>
                 <td class="dt-name">${escapeHtml(task.name)}</td>
-                <td class="dt-secondary">${task.projectName}</td>
+                <td class="dt-secondary">${escapeHtml(task.projectName)}</td>
                 <td class="dt-center"><span class="dt-badge" style="background:${pColor}18;color:${pColor};border-color:${pColor}35;">${priorityLabels[task.priority] || task.priority || '—'}</span></td>
                 <td class="dt-center dt-deadline" style="color:${deadlineColor};">${deadlineText}</td>
                 <td class="dt-center">
