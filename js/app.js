@@ -5399,7 +5399,7 @@ thead{display:table-header-group}
                     <td>${resNames}</td>
                     <td style="text-align:center;">${tc.durationDays} j</td>
                     <td style="text-align:center;">${rates}</td>
-                    <td style="text-align:right;white-space:nowrap;color:${tc.fixedCost > 0 ? 'var(--text-primary)' : 'var(--text-muted, #999)'};"${tc.fixedCosts && tc.fixedCosts.length > 0 ? ` title="${tc.fixedCosts.map(fc => fc.name + ' : ' + fmt(fc.amount)).join('\n')}"` : ''}>${tc.fixedCost > 0 ? fmt(tc.fixedCost) : '—'}${tc.fixedCosts && tc.fixedCosts.length > 1 ? ` <span class="fixed-costs-badge" title="${tc.fixedCosts.map(fc => fc.name + ' : ' + fmt(fc.amount)).join('\n')}">${tc.fixedCosts.length}</span>` : ''}</td>
+                    <td style="text-align:right;white-space:nowrap;color:${tc.fixedCost > 0 ? 'var(--text-primary)' : 'var(--text-muted, #999)'};"${tc.fixedCosts && tc.fixedCosts.length > 0 ? ` title="${escapeHtml(tc.fixedCosts.map(fc => fc.name + ' : ' + fmt(fc.amount)).join('\n'))}"` : ''}>${tc.fixedCost > 0 ? fmt(tc.fixedCost) : '—'}${tc.fixedCosts && tc.fixedCosts.length > 1 ? ` <span class="fixed-costs-badge" title="${escapeHtml(tc.fixedCosts.map(fc => fc.name + ' : ' + fmt(fc.amount)).join('\n'))}">${tc.fixedCosts.length}</span>` : ''}</td>
                     <td style="text-align:right;font-weight:600;white-space:nowrap;">${fmt(tc.cost)}</td>
                     <td style="text-align:right;">
                         <input type="number" class="costs-actual-input" data-task-id="${tc.task.id}"
@@ -5846,7 +5846,7 @@ thead{display:table-header-group}
             const rates    = tc.assignedResources.map(r => formatRate(r.hourlyRate, 'hourly')).join(', ') || '—';
             const pct      = tc.cost > 0 ? Math.round((tc.costDone / tc.cost) * 100) : 0;
             const barColor = tc.task.progress >= 100 ? '#10B981' : tc.task.progress > 0 ? 'var(--color-primary)' : 'var(--border-default,#E2E8F0)';
-            const fixedTip = tc.fixedCosts?.length > 0 ? ` title="${tc.fixedCosts.map(fc => fc.name + ' : ' + formatCurrency(fc.amount)).join('\n')}"` : '';
+            const fixedTip = tc.fixedCosts?.length > 0 ? ` title="${escapeHtml(tc.fixedCosts.map(fc => fc.name + ' : ' + formatCurrency(fc.amount)).join('\n'))}"` : '';
             return `<tr>
                 <td class="dt-name">${escapeHtml(tc.task.name)}</td>
                 <td>${resNames}</td>
