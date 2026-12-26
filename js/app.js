@@ -2673,7 +2673,7 @@ class App {
         dd.className = 'export-dropdown';
 
         const formats = [
-            { label: 'JSON', icon: '{ }', desc: t('export.json.desc'), tooltip: 'Exporte le projet actif au format JSON. Ce fichier peut être réimporté dans Gantt Planner pour restaurer toutes les tâches, ressources et paramètres.', action: () => this._exportJSON() },
+            { label: 'JSON', icon: '{ }', desc: t('export.json.desc'), tooltip: 'Exporte le projet actif au format JSON. Ce fichier peut être réimporté dans Gantly pour restaurer toutes les tâches, ressources et paramètres.', action: () => this._exportJSON() },
             { label: t('export.all.label'), icon: '★', desc: t('export.all.desc'), tooltip: 'Exporte l\'ensemble de vos projets en un seul fichier JSON. Idéal pour créer une sauvegarde complète ou migrer vers un autre appareil.', action: () => this._exportAllJSON() },
             { label: 'CSV', icon: 'CSV', desc: t('export.csv.desc'), tooltip: 'Exporte les tâches au format CSV (valeurs séparées par des virgules). Compatible avec Excel, Google Sheets, LibreOffice Calc et MS Project.', action: () => this._exportCSV() },
             { label: 'XML', icon: 'XML', desc: t('export.xml.desc'), tooltip: 'Exporte au format XML compatible Microsoft Project. Format recommandé pour une importation fidèle dans MS Project avec les dépendances et les ressources.', action: () => this._exportMSProjectXML() },
@@ -3023,7 +3023,7 @@ ${assignLines.join('\n')}
 
             const pptx = new PptxGenJS();
             pptx.layout  = 'LAYOUT_WIDE';   // 13.33" × 7.5"
-            pptx.author  = 'Gantt Planner';
+            pptx.author  = 'Gantly';
             pptx.title   = project.name;
             pptx.subject = project.description || '';
 
@@ -4602,7 +4602,7 @@ thead{display:table-header-group}
             else if (ua.includes('Android')) osName = 'Android';
             else if (/iPhone|iPad|iPod/.test(ua)) osName = 'iOS';
             body += `\n\n---\nInformations techniques :\n- OS : ${osName}\n- Navigateur : ${browserName} ${browserVersion}\n- Résolution : ${screen.width}x${screen.height}\n- Langue : ${navigator.language}`;
-            body += '\n\n---\nEnvoyé depuis Gantt Planner';
+            body += '\n\n---\nEnvoyé depuis Gantly';
             const mailBody = encodeURIComponent(body);
             window.open(`mailto:ganttprohelp2025@gmail.com?subject=${mailSubject}&body=${mailBody}`, '_self');
             close();
@@ -6884,7 +6884,7 @@ tr:nth-child(even){background:#fafbfc}
                         <ol>
                             <li>Allez sur <a href="https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noopener">portal.azure.com → Inscriptions d'applications</a></li>
                             <li>Cliquez sur <strong>Nouvelle inscription</strong></li>
-                            <li>Donnez un nom (ex: "Gantt Planner")</li>
+                            <li>Donnez un nom (ex: "Gantly")</li>
                             <li>Type de compte : <strong>Comptes dans un annuaire organisationnel et comptes personnels Microsoft</strong></li>
                             <li>URI de redirection : <strong>Application monopage (SPA)</strong> → <code>https://votre-domaine.com/gantt-planner.html</code><br><small style="color:#888;">(Votre URL actuelle : <code>${window.location.origin}${window.location.pathname}</code>)</small></li>
                             <li>Copiez le <strong>ID d'application (client)</strong> ci-dessous</li>
