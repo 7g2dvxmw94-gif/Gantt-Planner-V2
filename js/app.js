@@ -6159,10 +6159,19 @@ tr:nth-child(even){background:#fafbfc}
         allPermits.forEach(permit => {
             const typeInfo = PERMIT_TYPES[permit.permitType] || { label: permit.permitType };
             const statusInfo = PERMIT_STATUSES[permit.permitStatus] || { label: permit.permitStatus, color: '#64748B' };
+            /* Calcules ici comme dans le tableau recapitulatif : ils n'etaient
+               declares que dans sa boucle, et les relire dans celle-ci levait
+               une ReferenceError avant window.open. La fenetre ne s'ouvrait
+               jamais des qu'un permis existait. Un type ou un statut hors
+               liste vient tel quel de la base (texte libre) : echappe, comme
+               le titre ci-dessous, la fenetre etant remplie par
+               document.write. */
+            const typeLabel = PERMIT_TYPES[permit.permitType] ? t(`permit.type.${permit.permitType}`) : (escapeHtml(permit.permitType) || '-');
+            const statusLabel = PERMIT_STATUSES[permit.permitStatus] ? t(`permit.status.${permit.permitStatus}`) : (escapeHtml(permit.permitStatus) || '-');
             const deadlines = calculatePermitDeadlines(permit);
 
             html += `<div class="permit-block">
-                <div class="section-title" style="color:${statusInfo.color};">${escapeHtml(permit.name)} — ${typeInfo.label}</div>
+                <div class="section-title" style="color:${statusInfo.color};">${escapeHtml(permit.name)} — ${escapeHtml(typeInfo.label)}</div>
                 <div class="detail-grid">
                     <div class="detail-label">Projet</div><div class="detail-value">${escapeHtml(permit.projectName)}</div>
                     <div class="detail-label">${t('permit.type.label')}</div><div class="detail-value">${typeLabel}</div>
