@@ -245,10 +245,19 @@ function _injectStyles() {
 
 /* ---- Avatar helpers ---- */
 
+/* SEULE UNE IMAGE data: S'AFFICHE (e2e/tests/photo-membre-externe.spec.js).
+   avatar_url est un texte libre : chaque compte l'ecrit pour lui-meme par
+   l'API, et l'application ne l'ecrit jamais. Chargee telle quelle, une
+   adresse https: choisie par un membre faisait demander son serveur par le
+   navigateur de chaque membre qui ouvrait cette fenetre : il apprenait leur
+   adresse IP et l'heure de leur visite. Une image data: ne quitte pas la
+   page ; toute autre valeur cede la place a l'initiale. */
+const PHOTO_SANS_RESEAU = /^data:image\//i;
+
 function _avatarEl(member) {
     const div = document.createElement('div');
     div.className = 'share-avatar';
-    if (member.avatarUrl) {
+    if (member.avatarUrl && PHOTO_SANS_RESEAU.test(member.avatarUrl)) {
         const img = document.createElement('img');
         img.src = member.avatarUrl;
         img.alt = member.name;
