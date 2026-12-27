@@ -1292,6 +1292,28 @@ export function couleurHex(couleur, defaut = '#6366F1') {
 }
 
 /**
+ * Statut et priorite d'une tache : une valeur hors liste devient celle d'une
+ * tache nouvelle (e2e/tests/import-json-statut-priorite.spec.js).
+ *
+ * POURQUOI : la base n'accepte que ces valeurs (tasks_status_check,
+ * tasks_priority_check) et refuse la ligne ENTIERE sinon. L'import JSON
+ * recopiait le fichier tel quel : la tache s'affichait avec son statut
+ * brut, l'import se disait reussi, et elle disparaissait au rechargement.
+ * Les deux listes suivent ces contraintes : en ajouter une valeur, c'est
+ * d'abord changer la contrainte.
+ */
+export const STATUTS_TACHE = ['todo', 'in_progress', 'done'];
+export const PRIORITES_TACHE = ['low', 'medium', 'high'];
+
+export function statutTache(statut) {
+    return STATUTS_TACHE.includes(statut) ? statut : 'todo';
+}
+
+export function prioriteTache(priorite) {
+    return PRIORITES_TACHE.includes(priorite) ? priorite : 'medium';
+}
+
+/**
  * Echappe les caracteres speciaux HTML.
  *
  * POURQUOI : aucune fonction d'echappement partagee n'existait. Seul

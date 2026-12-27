@@ -6,7 +6,8 @@
 
 import { supabase } from './supabase-client.js';
 import { auth } from './auth.js';
-import { contrainteDe, datesReellesDe, calendrierNormalise, responsableDe, couleurHex } from './utils.js';
+import { contrainteDe, datesReellesDe, calendrierNormalise, responsableDe, couleurHex,
+         statutTache, prioriteTache } from './utils.js';
 
 /* ---- Mappers Store → Supabase (camelCase → snake_case) ---- */
 
@@ -43,8 +44,8 @@ function taskToRow(t) {
         start_date:           t.startDate    || null,
         end_date:             t.endDate      || null,
         progress:             t.progress     ?? 0,
-        priority:             t.priority     || 'medium',
-        status:               t.status       || 'todo',
+        priority:             prioriteTache(t.priority),   // tasks_priority_check
+        status:               statutTache(t.status),       // tasks_status_check
         color:                couleurHex(t.color),   // migration 043 : #rrggbb seulement
         sort_order:           t.order        ?? 0,
         is_milestone:         t.isMilestone  || false,

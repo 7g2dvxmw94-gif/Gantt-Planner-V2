@@ -8,7 +8,8 @@ import { generateId, daysBetween, addDays, addYears, addMonths, formatDateISO,
          workingDaysBetween, defaultCalendar, resetCalendarCache, syncLog,
          contrainteDe, exigenceDuLien, appliquerContrainte, datesReellesDe,
          dateEffectiveContrainte, conflitsContraintes,
-         normaliserRecherche, typeContrainteDepuisTexte, calendrierNormalise, avancementMoyen, couleurHex } from './utils.js';
+         normaliserRecherche, typeContrainteDepuisTexte, calendrierNormalise, avancementMoyen, couleurHex,
+         statutTache, prioriteTache } from './utils.js';
 import { supabaseStore, suivreEcriture, nombreEcrituresEnCours, nombreEcrituresNonEnregistrees, attendreToutesEcritures } from './supabase-store.js';
 import { auth } from './auth.js';
 import { numeroterWbs, lireCodeWbs, reconstruireWbsDepuisCodes, comparerCodesWbs } from './wbs.js';
@@ -3900,6 +3901,8 @@ class Store {
                     const newTask = {
                         ...t,
                         color: couleurHex(t.color),   // le fichier est du texte libre (migration 043)
+                        status: statutTache(t.status),       // hors liste : refusee par la base
+                        priority: prioriteTache(t.priority), // (tasks_status_check, tasks_priority_check)
                         id: idMap[t.id],
                         projectId: newProjectId,
                         parentId: t.parentId ? (idMap[t.parentId] || null) : null,
@@ -4099,6 +4102,8 @@ class Store {
                 const newTask = {
                     ...t,
                     color: couleurHex(t.color),   // le fichier est du texte libre (migration 043)
+                    status: statutTache(t.status),       // hors liste : refusee par la base
+                    priority: prioriteTache(t.priority), // (tasks_status_check, tasks_priority_check)
                     id: idMap[t.id],
                     projectId: idMap[t.projectId] || t.projectId,
                     parentId: t.parentId ? (idMap[t.parentId] || null) : null,
