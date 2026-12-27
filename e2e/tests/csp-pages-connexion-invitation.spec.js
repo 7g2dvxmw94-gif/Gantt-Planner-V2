@@ -23,11 +23,21 @@ import { test, expect } from '../fixtures.js';
  * l'application. invite.html reçoit un jeton inconnu : elle interroge la
  * base, qui ne trouve rien, et affiche son état d'erreur. Rien n'est écrit.
  *
+ * L'ÉTAT VIDE EST PASSÉ EXPLICITEMENT. Dans un test, browser.newContext()
+ * reprend toute option du projet que l'appel ne fixe pas, storageState
+ * compris (Playwright Test 1.62, runBeforeCreateBrowserContext) : le
+ * contexte « neuf » portait la session du compte de test. auth.html
+ * repartait vers l'application, et la sonde y aurait mesuré la CSP de
+ * index.html (premier rouge, run 52165128449 : le discriminant 2 l'a
+ * arrêté). Mesuré le 27/12/2026 : sans option, le contexte neuf a le
+ * cookie du projet ; avec { cookies: [], origins: [] }, aucun.
+ *
  * ROUGE ATTENDU POUR LE COMMIT DE TEST : 1 failed, sur l'assertion
  * centrale : aucune violation pour la sonde, ni sur l'une ni sur l'autre
  * page. Les discriminants passent. */
 
 const SONDE = '/* sonde CSP : un commentaire, aucune instruction */';
+const SANS_SESSION = { cookies: [], origins: [] };
 
 /* Ouvre `chemin`, attend que la page soit prête (`pret`), puis rend les
    violations nées au chargement et celles de la sonde (directives). */
@@ -60,14 +70,16 @@ test('les pages de connexion et d\'invitation refusent tout script en ligne', as
     const application = await mesurer(page, 'index.html', (p) => expect(p.locator('#tabDashboard')).toBeVisible({ timeout: 20_000 }));
     expect(application.sonde, 'la sonde est refusée dans l\'application').toEqual(['script-src-elem']);
 
-    const contexte = await browser.newContext({ baseURL });
+    const contexte = await browser.newContext({ baseURL, storageState: SANS_SESSION });
     try {
         /* DISCRIMINANT 2 — LES DEUX PAGES FONCTIONNENT, et sans violation au
            chargement. auth.html affiche le formulaire d'inscription demandé
            par ?view=register (c'est son script qui le fait). invite.html,
            avec un jeton inconnu, interroge la base et affiche son état
            d'erreur. Ferme « la politique casse la page » (script, styles,
-           polices ou appels à la base refusés). Passe avant comme après. */
+           polices ou appels à la base refusés), et « le contexte porte une
+           session » : auth.html serait repartie vers index.html, et la sonde
+           y mesurerait sa CSP. Passe avant comme après. */
         const connexion = await mesurer(await contexte.newPage(), 'auth.html?view=register',
             (p) => expect(p.locator('#viewRegister'), 'formulaire d\'inscription').toBeVisible({ timeout: 15_000 }));
         const invitation = await mesurer(await contexte.newPage(), `invite.html?token=e2e-csp-${Date.now()}`,
