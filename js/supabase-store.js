@@ -6,7 +6,7 @@
 
 import { supabase } from './supabase-client.js';
 import { auth } from './auth.js';
-import { contrainteDe, datesReellesDe, calendrierNormalise, responsableDe } from './utils.js';
+import { contrainteDe, datesReellesDe, calendrierNormalise, responsableDe, couleurHex } from './utils.js';
 
 /* ---- Mappers Store → Supabase (camelCase → snake_case) ---- */
 
@@ -20,7 +20,7 @@ function projectToRow(p, ownerId) {
         end_date:    p.endDate    || null,
         budget:      p.budget     || 0,
         budget_used: p.budgetUsed || 0,
-        color:       p.color      || null,
+        color:       couleurHex(p.color, null),   // migration 043 : #rrggbb ou NULL
         zoom_level:  p.zoomLevel  || 'week',
         updated_at:  new Date().toISOString(),
     };
@@ -45,7 +45,7 @@ function taskToRow(t) {
         progress:             t.progress     ?? 0,
         priority:             t.priority     || 'medium',
         status:               t.status       || 'todo',
-        color:                t.color        || '#6366F1',
+        color:                couleurHex(t.color),   // migration 043 : #rrggbb seulement
         sort_order:           t.order        ?? 0,
         is_milestone:         t.isMilestone  || false,
         is_phase:             t.isPhase      || false,
@@ -94,7 +94,7 @@ function resourceToRow(r) {
         name:           r.name,
         role:           r.role       || '',
         avatar:         r.avatar     || '',
-        color:          r.color      || '#6366F1',
+        color:          couleurHex(r.color),   // migration 043 : #rrggbb seulement
         hourly_rate:    r.hourlyRate || 0,
         rate_type:      r.rateType === 'daily' ? 'daily' : 'hourly',
         daily_rate:     r.dailyRate  || 0,

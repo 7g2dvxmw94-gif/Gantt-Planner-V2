@@ -8,7 +8,7 @@ import { generateId, daysBetween, addDays, addYears, addMonths, formatDateISO,
          workingDaysBetween, defaultCalendar, resetCalendarCache, syncLog,
          contrainteDe, exigenceDuLien, appliquerContrainte, datesReellesDe,
          dateEffectiveContrainte, conflitsContraintes,
-         normaliserRecherche, typeContrainteDepuisTexte, calendrierNormalise, avancementMoyen } from './utils.js';
+         normaliserRecherche, typeContrainteDepuisTexte, calendrierNormalise, avancementMoyen, couleurHex } from './utils.js';
 import { supabaseStore, suivreEcriture, nombreEcrituresEnCours, nombreEcrituresNonEnregistrees, attendreToutesEcritures } from './supabase-store.js';
 import { auth } from './auth.js';
 import { numeroterWbs, lireCodeWbs, reconstruireWbsDepuisCodes, comparerCodesWbs } from './wbs.js';
@@ -3882,6 +3882,7 @@ class Store {
 
                 const newProject = {
                     ...data.project,
+                    color: couleurHex(data.project.color, null),
                     id: newProjectId,
                     calendar: this._calendrierDeNaissance(data.project.calendar),
                     createdAt: new Date().toISOString(),
@@ -3898,6 +3899,7 @@ class Store {
                 data.tasks.forEach(t => {
                     const newTask = {
                         ...t,
+                        color: couleurHex(t.color),   // le fichier est du texte libre (migration 043)
                         id: idMap[t.id],
                         projectId: newProjectId,
                         parentId: t.parentId ? (idMap[t.parentId] || null) : null,
@@ -3927,7 +3929,7 @@ class Store {
                         if (!exists) {
                             const newId = generateId();
                             idMap[r.id] = newId;
-                            this._data.resources.push({ ...r, id: newId });
+                            this._data.resources.push({ ...r, id: newId, color: couleurHex(r.color) });
                             this._invalidateResourceIndex();
                         } else {
                             idMap[r.id] = exists.id;
@@ -4063,6 +4065,7 @@ class Store {
 
                 this._data.projects.push({
                     ...proj,
+                    color: couleurHex(proj.color, null),
                     id: newProjectId,
                     resourceIds,
                     createdAt: new Date().toISOString(),
@@ -4077,6 +4080,7 @@ class Store {
                     if (!exists) {
                         this._data.resources.push({
                             ...r,
+                            color: couleurHex(r.color),
                             id: idMap[r.id],
                             projectId: idMap[r.projectId] || r.projectId,
                         });
@@ -4094,6 +4098,7 @@ class Store {
             data.tasks.forEach(t => {
                 const newTask = {
                     ...t,
+                    color: couleurHex(t.color),   // le fichier est du texte libre (migration 043)
                     id: idMap[t.id],
                     projectId: idMap[t.projectId] || t.projectId,
                     parentId: t.parentId ? (idMap[t.parentId] || null) : null,

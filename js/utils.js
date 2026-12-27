@@ -1278,6 +1278,20 @@ export function appliquerContrainte(socle, span, contrainte, calendar = defaultC
 }
 
 /**
+ * Une couleur de tache, de ressource ou de projet : un code #rrggbb, seule
+ * forme que l'application produit (selecteurs, palettes, imports MS Project
+ * et Excel) et que la base accepte (migration 043). Toute autre valeur
+ * devient `defaut`. L'import JSON recopiait la couleur du fichier telle
+ * quelle ; ecrite dans une propriete CSS (style.background) ou un attribut
+ * style, une « couleur » comme url(...) y etait chargee par le navigateur
+ * de chaque membre du projet, et un attribut style acceptait d'autres
+ * declarations.
+ */
+export function couleurHex(couleur, defaut = '#6366F1') {
+    return typeof couleur === 'string' && /^#[0-9A-Fa-f]{6}$/.test(couleur) ? couleur : defaut;
+}
+
+/**
  * Echappe les caracteres speciaux HTML.
  *
  * POURQUOI : aucune fonction d'echappement partagee n'existait. Seul
