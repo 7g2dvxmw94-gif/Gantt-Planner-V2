@@ -128,7 +128,12 @@ function zipSansCompression(fichiers) {
  *  cellule étant
  *    - une chaîne       → cellule TEXTE (même '2026-06-08' : c'est un texte) ;
  *    - { date: 'AAAA-MM-JJ' } → cellule DATE, stockée comme Excel la stocke :
- *      le numéro de série, avec le style de date courte. */
+ *      le numéro de série, avec le style de date courte ;
+ *    - { nombre: n }    → cellule NOMBRE, au format général ;
+ *    - { pourcent: x }  → cellule POURCENTAGE, stockée comme Excel la stocke :
+ *      la fraction (0.65 pour 65 %), avec le format intégré « 0% »
+ *      (numFmtId 9). Vérifié avec SheetJS 0.20.3 : sheet_to_json la rend
+ *      0.65 sur les lignes typées, et « 65% » en raw:false. */
 export function classeurXlsx(lignes) {
     const NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
     const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
@@ -141,6 +146,12 @@ export function classeurXlsx(lignes) {
             const ref = `${colonne(c)}${l + 1}`;
             if (v && typeof v === 'object' && 'date' in v) {
                 return `<c r="${ref}" s="1"><v>${serieExcel(v.date)}</v></c>`;
+            }
+            if (v && typeof v === 'object' && 'pourcent' in v) {
+                return `<c r="${ref}" s="2"><v>${Number(v.pourcent)}</v></c>`;
+            }
+            if (v && typeof v === 'object' && 'nombre' in v) {
+                return `<c r="${ref}"><v>${Number(v.nombre)}</v></c>`;
             }
             return `<c r="${ref}" t="inlineStr"><is><t>${echapperXml(v)}</t></is></c>`;
         }).join('');
@@ -175,9 +186,10 @@ export function classeurXlsx(lignes) {
             '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
             '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
             '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-            '<cellXfs count="2">' +
+            '<cellXfs count="3">' +
             '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
             '<xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+            '<xf numFmtId="9" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
             '</cellXfs></styleSheet>'],
         ['xl/worksheets/sheet1.xml', decl +
             `<worksheet xmlns="${NS}"><sheetData>${rangs}</sheetData></worksheet>`],
