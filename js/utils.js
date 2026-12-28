@@ -1330,6 +1330,23 @@ export function zoomProjet(zoom) {
 }
 
 /**
+ * Avancement d'une tache : un entier de 0 a 100
+ * (e2e/tests/import-json-avancement.spec.js).
+ *
+ * POURQUOI : la colonne est `integer check (progress between 0 and 100)`
+ * (migration 001), et la base refuse la ligne ENTIERE hors de ces bornes,
+ * ou pour un non-entier. L'import JSON recopiait le fichier tel quel : la
+ * tache s'affichait, puis disparaissait au rechargement. Un nombre est
+ * arrondi puis borne (150 devient 100, -5 devient 0) ; ce qui n'est pas un
+ * nombre devient 0, l'avancement d'une tache nouvelle.
+ */
+export function avancementTache(avancement) {
+    const n = typeof avancement === 'number' ? avancement
+        : typeof avancement === 'string' && avancement.trim() !== '' ? Number(avancement) : NaN;
+    return Number.isFinite(n) ? Math.min(100, Math.max(0, Math.round(n))) : 0;
+}
+
+/**
  * Echappe les caracteres speciaux HTML.
  *
  * POURQUOI : aucune fonction d'echappement partagee n'existait. Seul
