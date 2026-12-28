@@ -153,6 +153,14 @@ class SettingsPanel {
         const autoInitials  = userName.trim().split(/\s+/).map(w => w[0]).join('').substring(0, 2).toUpperCase() || '?';
         const initials      = savedInitials || autoInitials;
 
+        /* TOUTE VALEUR DU COMPTE EST ECHAPPEE (e2e/tests/
+           parametres-guillemets.spec.js). Ecrites telles quelles dans
+           value="…", le premier guillemet droit fermait l'attribut :
+           « SARL "Les Batisseurs" » s'affichait « SARL », et la moindre
+           frappe enregistrait le nom tronque. Les images (data: URL lues
+           par FileReader) ne contiennent aucun caractere echappe : les
+           echapper ne les change pas, et aucune valeur ne sort plus de son
+           attribut. */
         return `
             <div class="settings-section">
                 <div class="settings-group" style="border-top:none;padding-top:0;">
@@ -164,8 +172,8 @@ class SettingsPanel {
                     <!-- Avatar upload -->
                     <div class="avatar-upload-wrap">
                         <div class="avatar-upload-preview" id="settingsAvatarPreview"
-                             style="${avatarPhoto ? `background-image:url(${avatarPhoto});background-size:cover;background-position:center;` : ''}">
-                            ${avatarPhoto ? '' : `<span>${initials}</span>`}
+                             style="${avatarPhoto ? `background-image:url(${escapeHtml(avatarPhoto)});background-size:cover;background-position:center;` : ''}">
+                            ${avatarPhoto ? '' : `<span>${escapeHtml(initials)}</span>`}
                         </div>
                         <div class="avatar-upload-info">
                             <p class="avatar-upload-hint">${t('settings.avatar.hint')}</p>
@@ -180,15 +188,15 @@ class SettingsPanel {
                     <div class="settings-identity-fields">
                         <div class="settings-field">
                             <label class="settings-field-label" for="settingsUserName">${t('settings.name.label')}</label>
-                            <input type="text" class="settings-field-input" id="settingsUserName" placeholder="${t('settings.name.placeholder')}" value="${userName}">
+                            <input type="text" class="settings-field-input" id="settingsUserName" placeholder="${t('settings.name.placeholder')}" value="${escapeHtml(userName)}">
                         </div>
                         <div class="settings-field">
                             <label class="settings-field-label" for="settingsInitials">${t('settings.initials.label')} <span style="font-weight:400;color:var(--text-muted)">${t('settings.initials.hint')}</span></label>
-                            <input type="text" class="settings-field-input" id="settingsInitials" placeholder="${autoInitials || 'JD'}" value="${savedInitials}" maxlength="2" style="text-transform:uppercase;width:80px;">
+                            <input type="text" class="settings-field-input" id="settingsInitials" placeholder="${escapeHtml(autoInitials || 'JD')}" value="${escapeHtml(savedInitials)}" maxlength="2" style="text-transform:uppercase;width:80px;">
                         </div>
                         <div class="settings-field">
                             <label class="settings-field-label" for="settingsName">${t('settings.company.label')}</label>
-                            <input type="text" class="settings-field-input" id="settingsName" placeholder="${t('settings.company.placeholder')}" value="${brandName}">
+                            <input type="text" class="settings-field-input" id="settingsName" placeholder="${t('settings.company.placeholder')}" value="${escapeHtml(brandName)}">
                         </div>
                     </div>
                 </div>
@@ -224,7 +232,7 @@ class SettingsPanel {
                     <div class="asset-upload-wrap">
                         <div class="asset-upload-preview" id="settingsLogoPreview">
                             ${logoData
-                                ? `<img src="${logoData}" alt="Logo" style="max-width:100%;max-height:100%;object-fit:contain;">`
+                                ? `<img src="${escapeHtml(logoData)}" alt="Logo" style="max-width:100%;max-height:100%;object-fit:contain;">`
                                 : `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".3"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>`}
                         </div>
                         <div class="avatar-upload-info">
@@ -251,7 +259,7 @@ class SettingsPanel {
                     <div class="asset-upload-wrap">
                         <div class="asset-upload-preview asset-upload-preview--sm" id="settingsFaviconPreview">
                             ${faviconData
-                                ? `<img src="${faviconData}" alt="Favicon" style="max-width:100%;max-height:100%;object-fit:contain;">`
+                                ? `<img src="${escapeHtml(faviconData)}" alt="Favicon" style="max-width:100%;max-height:100%;object-fit:contain;">`
                                 : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".3"><path d="M12 2L2 7l10 5 10-5-10-5z"/></svg>`}
                         </div>
                         <div class="avatar-upload-info">
