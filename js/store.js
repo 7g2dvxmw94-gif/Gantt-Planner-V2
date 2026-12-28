@@ -4682,6 +4682,20 @@ class Store {
             }
             const colPhaseLue = codesLignes ? null : colPhase;
 
+            /* AVANCEMENT. Une cellule au format pourcentage est stockée en
+               fraction (0.65 pour 65 %) : la ligne typée la rend 0.65, que
+               parseInt lisait 0 (et 1 pour 100 %). Seule la ligne TEXTE
+               (« 65% ») dit qu'elle est en pourcentage : elle est lue là
+               quand elle porte « % », sur la valeur typée sinon, puis
+               ramenée à un entier de 0 à 100 (avancementTache).
+               e2e/tests/import-excel-pourcentage.spec.js */
+            const textesAlignes = Boolean(textes) && textes.length === rows.length;
+            const avancementLu = (row, i) => {
+                const texte = textesAlignes ? String(textes[i][colProgress] ?? '').trim() : '';
+                const pourcent = /^(-?\d+(?:[.,]\d+)?)\s*%$/.exec(texte);
+                return avancementTache(pourcent ? pourcent[1].replace(',', '.') : row[colProgress]);
+            };
+
             if (!colName) {
                 console.error('No name column found. Headers:', headers);
                 return null;
@@ -4725,7 +4739,7 @@ class Store {
 
                 const startDate = colStart ? fmtDate(row[colStart]) : '';
                 const endDate = colEnd ? fmtDate(row[colEnd]) : '';
-                const progress = colProgress ? (parseInt(row[colProgress]) || 0) : 0;
+                const progress = colProgress ? avancementLu(row, i) : 0;
                 const phaseName = colPhaseLue ? String(row[colPhaseLue] || '').trim() : '';
                 const assigneeName = colAssignee ? String(row[colAssignee] || '').trim() : '';
 
