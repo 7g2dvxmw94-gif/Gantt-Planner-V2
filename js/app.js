@@ -6645,7 +6645,7 @@ tr:nth-child(even){background:#fafbfc}
         return `
             <div class="cloud-user-bar">
                 <div class="cloud-user-info">
-                    <span class="cloud-user-name">${name}</span>
+                    <span class="cloud-user-name">${escapeHtml(name)}</span>
                     ${email}
                 </div>
                 <button class="btn btn-secondary btn-sm" id="cloudSignOut">${t('cloud.signOut')}</button>
@@ -7019,7 +7019,7 @@ tr:nth-child(even){background:#fafbfc}
         return `
             <div class="cloud-user-bar">
                 <div class="cloud-user-info">
-                    <span class="cloud-user-name">${name}</span>
+                    <span class="cloud-user-name">${escapeHtml(name)}</span>
                     ${email}
                 </div>
                 <button class="btn btn-secondary btn-sm" id="onedriveSignOut">${t('cloud.signOut')}</button>
