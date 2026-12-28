@@ -1314,6 +1314,22 @@ export function prioriteTache(priorite) {
 }
 
 /**
+ * Zoom d'un projet : une valeur hors liste devient celui d'un projet
+ * nouveau, la semaine (e2e/tests/import-json-zoom.spec.js).
+ *
+ * POURQUOI : la base n'accepte que ces valeurs (projects_zoom_level_check)
+ * et refuse sinon le projet ENTIER, puis ses taches faute de projet.
+ * L'import JSON recopiait le fichier tel quel : le projet s'affichait,
+ * l'import se disait reussi, et tout disparaissait au rechargement. La
+ * liste suit la contrainte et les boutons de zoom de l'interface.
+ */
+export const ZOOMS_PROJET = ['day', 'week', 'month', 'quarter'];
+
+export function zoomProjet(zoom) {
+    return ZOOMS_PROJET.includes(zoom) ? zoom : 'week';
+}
+
+/**
  * Echappe les caracteres speciaux HTML.
  *
  * POURQUOI : aucune fonction d'echappement partagee n'existait. Seul
