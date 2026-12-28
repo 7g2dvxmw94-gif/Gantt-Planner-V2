@@ -9,7 +9,7 @@ import { generateId, daysBetween, addDays, addYears, addMonths, formatDateISO,
          contrainteDe, exigenceDuLien, appliquerContrainte, datesReellesDe,
          dateEffectiveContrainte, conflitsContraintes,
          normaliserRecherche, typeContrainteDepuisTexte, calendrierNormalise, avancementMoyen, couleurHex,
-         statutTache, prioriteTache } from './utils.js';
+         statutTache, prioriteTache, zoomProjet } from './utils.js';
 import { supabaseStore, suivreEcriture, nombreEcrituresEnCours, nombreEcrituresNonEnregistrees, attendreToutesEcritures } from './supabase-store.js';
 import { auth } from './auth.js';
 import { numeroterWbs, lireCodeWbs, reconstruireWbsDepuisCodes, comparerCodesWbs } from './wbs.js';
@@ -3884,6 +3884,7 @@ class Store {
                 const newProject = {
                     ...data.project,
                     color: couleurHex(data.project.color, null),
+                    zoomLevel: zoomProjet(data.project.zoomLevel),   // hors liste : projet refuse par la base
                     id: newProjectId,
                     calendar: this._calendrierDeNaissance(data.project.calendar),
                     createdAt: new Date().toISOString(),
@@ -4069,6 +4070,7 @@ class Store {
                 this._data.projects.push({
                     ...proj,
                     color: couleurHex(proj.color, null),
+                    zoomLevel: zoomProjet(proj.zoomLevel),   // hors liste : projet refuse par la base
                     id: newProjectId,
                     resourceIds,
                     createdAt: new Date().toISOString(),

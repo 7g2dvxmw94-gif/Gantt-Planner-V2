@@ -7,7 +7,7 @@
 import { supabase } from './supabase-client.js';
 import { auth } from './auth.js';
 import { contrainteDe, datesReellesDe, calendrierNormalise, responsableDe, couleurHex,
-         statutTache, prioriteTache } from './utils.js';
+         statutTache, prioriteTache, zoomProjet } from './utils.js';
 
 /* ---- Mappers Store → Supabase (camelCase → snake_case) ---- */
 
@@ -22,7 +22,7 @@ function projectToRow(p, ownerId) {
         budget:      p.budget     || 0,
         budget_used: p.budgetUsed || 0,
         color:       couleurHex(p.color, null),   // migration 043 : #rrggbb ou NULL
-        zoom_level:  p.zoomLevel  || 'week',
+        zoom_level:  zoomProjet(p.zoomLevel),       // projects_zoom_level_check
         updated_at:  new Date().toISOString(),
     };
 }
