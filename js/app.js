@@ -3013,9 +3013,20 @@ ${assignLines.join('\n')}
     async _exportPPT(sections = ['table', 'timeline', 'resources', 'costs'], tlStart, tlEnd) {
         this._showToast(t('toast.pptGenerating'), 'info');
         try {
-            /* Version exacte, comme tout code tiers : sans elle, esm.sh
-               servait la derniere publiee (4.0.1 le 08/12/2026). */
-            const { default: PptxGenJS } = await import('https://esm.sh/pptxgenjs@4.0.1');
+            /* Servie par le site (js/vendor/, version exacte), comme
+               supabase-js : esm.sh, qui sert n'importe quel paquet, a quitte
+               la CSP (csp-hotes-generiques.spec.js). Le paquet UMD embarque
+               JSZip et pose window.PptxGenJS. */
+            if (typeof window.PptxGenJS === 'undefined') {
+                await new Promise((resolve, reject) => {
+                    const script = document.createElement('script');
+                    script.src = new URL('./vendor/pptxgenjs-4.0.1.bundle.js', import.meta.url).href;
+                    script.onload = resolve;
+                    script.onerror = () => reject(new Error('Impossible de charger la bibliothèque PowerPoint'));
+                    document.head.appendChild(script);
+                });
+            }
+            const PptxGenJS = window.PptxGenJS;
             const project  = store.getActiveProject();
             const allTasks = store.getTasks();
             const resources = store.getResources();

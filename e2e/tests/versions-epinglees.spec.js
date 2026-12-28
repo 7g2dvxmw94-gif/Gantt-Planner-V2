@@ -20,6 +20,11 @@ import { test, expect } from '../fixtures.js';
  * version est celle du fichier, que l'import nomme ; le test le vérifie
  * à part, l'URL d'un CDN n'existant plus.
  *
+ * DEPUIS LE 26/12/2026, MSAL et pptxgenjs aussi : jsDelivr et esm.sh
+ * servent n'importe quel paquet, et la CSP ne les autorise plus
+ * (csp-hotes-generiques.spec.js). Leur version est dans le nom du fichier
+ * que leur chargeur nomme ; vérifiée à part, comme supabase-js.
+ *
  * LA RÈGLE : chaque URL de code tiers servie au navigateur nomme une
  * version x.y.z. Le chargeur de Google (apis.google.com/js/api.js) n'est
  * pas un paquet versionné : il n'entre pas dans les hôtes scrutés.
@@ -56,8 +61,8 @@ const urls = FICHIERS.flatMap(f => {
 test('tout code tiers chargé par le navigateur l\'est à une version exacte', () => {
     /* DISCRIMINANT — LE HARNAIS VOIT LES URL. Ferme « rien n'est trouvé,
        donc rien n'est non épinglé » : il doit trouver le chargement de
-       MSAL (js/onedrive-backup.js) et celui de SheetJS. */
-    expect(urls.some(u => u.includes('/@azure/msal-browser@')), 'chargement de MSAL trouvé').toBe(true);
+       SheetJS, le seul code tiers encore servi par un CDN de paquets
+       (MSAL l'était aussi jusqu'au 26/12/2026). */
     const sheetjs = urls.find(u => u.startsWith('https://cdn.sheetjs.com/'));
     expect(sheetjs, 'chargement de SheetJS trouvé').toBeTruthy();
 
@@ -76,4 +81,15 @@ test('tout code tiers chargé par le navigateur l\'est à une version exacte', (
     const version = client.match(IMPORT_SUPABASE)?.[1];
     expect(version, 'supabase-js importé depuis js/vendor/, à une version exacte').toBeTruthy();
     expect(existsSync(new URL(`js/vendor/supabase-js-${version}.js`, racine)), 'fichier de supabase-js présent').toBe(true);
+
+    /* MSAL et pptxgenjs, servis par le site : chaque chargeur nomme son
+       fichier, version exacte comprise, et ce fichier existe. */
+    for (const [chargeur, motif] of [
+        ['js/onedrive-backup.js', /'\.\/vendor\/(msal-browser-\d+\.\d+\.\d+\.min\.js)'/],
+        ['js/app.js', /'\.\/vendor\/(pptxgenjs-\d+\.\d+\.\d+\.bundle\.js)'/],
+    ]) {
+        const nom = readFileSync(new URL(chargeur, racine), 'utf8').match(motif)?.[1];
+        expect(nom, `${chargeur} charge sa bibliothèque depuis js/vendor/, à une version exacte`).toBeTruthy();
+        expect(existsSync(new URL(`js/vendor/${nom}`, racine)), `fichier ${nom} présent`).toBe(true);
+    }
 });

@@ -14,7 +14,8 @@ import { createProject, waitForAppReady } from '../helpers.js';
  * LA RÈGLE. Une balise <meta http-equiv="Content-Security-Policy"> —
  * GitHub Pages ne permet pas d'en-tête HTTP —, avant tout script :
  * scripts de l'application et des hôtes de bibliothèques mesurés
- * (jsDelivr, esm.sh, SheetJS, Google, Microsoft), aucun script en ligne,
+ * (SheetJS, Google, Microsoft ; jsDelivr et esm.sh en sont sortis le
+ * 26/12/2026, csp-hotes-generiques.spec.js), aucun script en ligne,
  * aucun gestionnaire en ligne (les trois que app.js générait sont
  * remplacés).
  *
@@ -27,17 +28,18 @@ import { createProject, waitForAppReady } from '../helpers.js';
  * passent. */
 
 test('la CSP de l\'application refuse les scripts en ligne, et l\'application fonctionne sous elle', async ({ page }) => {
-    /* DISCRIMINANT 1 — L'APPLICATION DÉMARRE (supabase-js depuis jsDelivr,
-       polices, session) et crée un projet. Ferme « la CSP casse le
+    /* DISCRIMINANT 1 — L'APPLICATION DÉMARRE (supabase-js servi par le
+       site, polices, session) et crée un projet. Ferme « la CSP casse le
        démarrage » : toute la suite échouerait, mais ce test le dit le
        premier. */
     await page.goto('index.html');
     await waitForAppReady(page);
     await createProject(page, `E2E Csp ${Date.now()}`);
 
-    /* DISCRIMINANT 2 — L'EXPORT PPT FONCTIONNE : il importe pptxgenjs
-       depuis esm.sh à la demande, chemin qu'aucun autre test n'emprunte.
-       Ferme « la liste des hôtes oublie esm.sh ». */
+    /* DISCRIMINANT 2 — L'EXPORT PPT FONCTIONNE : il charge pptxgenjs à la
+       demande, depuis js/vendor/ (esm.sh jusqu'au 26/12/2026), chemin
+       qu'aucun autre test n'emprunte. Ferme « la CSP bloque la
+       bibliothèque de l'export PPT ». */
     const telechargement = page.waitForEvent('download', { timeout: 30_000 });
     await page.evaluate(() => window.app._showPDFExportDialog('ppt'));
     await page.locator('.pdf-export-confirm').click();
