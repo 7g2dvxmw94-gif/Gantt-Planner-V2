@@ -246,6 +246,38 @@ export function comparerOrdreTaches(a, b) {
     return ((a.order ?? 0) - (b.order ?? 0)) || String(a.id).localeCompare(String(b.id));
 }
 
+/** Les taches rangees pour l'ecriture : chaque parent avant ses enfants,
+ *  a tous les niveaux.
+ *
+ *  POURQUOI : tasks.parent_id reference tasks(id) (migration 001), et les
+ *  taches s'ecrivent une a une ; upsertTask() n'attend que l'ecriture de
+ *  son parent deja partie. Le tri « sans parent d'abord » ne rangeait que
+ *  le premier niveau : une feuille placee avant sa sous-phase etait
+ *  refusee (23503). C'est pourtant l'ordre de l'export (par ordre), du
+ *  chargement (par sort_order), et d'une tache deposee dans une phase,
+ *  qui y prend un ordre local souvent plus petit que celui de sa
+ *  sous-phase. Cinq ecritures en dependent : import JSON, restauration
+ *  d'une sauvegarde, duplication, annuler / retablir, import Excel et
+ *  MS Project (_persisterImport).
+ *
+ *  Tri par profondeur, stable : a profondeur egale, l'ordre recu est
+ *  garde. Un parent absent de la liste compte pour une racine ; une boucle
+ *  de parents (fichier retouche) ne fait pas boucler le calcul.
+ *  e2e/tests/hierarchie-parents-avant-enfants.spec.js */
+function parentsAvantEnfants(taches) {
+    const parId = new Map(taches.map(t => [t.id, t]));
+    const profondeur = new Map(taches.map(t => {
+        const vus = new Set([t.id]);
+        let p = 0;
+        for (let parent = parId.get(t.parentId); parent && !vus.has(parent.id); parent = parId.get(parent.parentId)) {
+            vus.add(parent.id);
+            p++;
+        }
+        return [t, p];
+    }));
+    return [...taches].sort((a, b) => profondeur.get(a) - profondeur.get(b));
+}
+
 export function findAllCycles(tasks) {
     const index = buildPredecessorIndex(tasks);
     const BLANC = 0, GRIS = 1, NOIR = 2;
@@ -1306,12 +1338,8 @@ class Store {
             }
         }
 
-        // Tâches : parents d'abord, même tri que _persisterImport().
-        const triees = [...tacheApres.values()].sort((a, b) => {
-            if (!a.parentId && b.parentId) return -1;
-            if (a.parentId && !b.parentId) return 1;
-            return 0;
-        });
+        // Tâches : chaque parent avant ses enfants, a tous les niveaux.
+        const triees = parentsAvantEnfants([...tacheApres.values()]);
         for (const t of triees) {
             if (!differe(tacheAvant.get(t.id), t)) continue;
             await supabaseStore.upsertTask(t).catch(echoue(`tâche « ${t.name} »`));
@@ -1627,11 +1655,7 @@ class Store {
                 await this._upsertProjectGuarded(newProject, user.id);
 
                 const copies = this._data.tasks.filter(t => t.projectId === newProjectId);
-                const parentsDabord = [...copies].sort((a, b) => {
-                    if (!a.parentId && b.parentId) return -1;
-                    if (a.parentId && !b.parentId) return 1;
-                    return 0;
-                });
+                const parentsDabord = parentsAvantEnfants(copies);
                 for (const tache of parentsDabord) {
                     await supabaseStore.upsertTask(tache);
                     /* Les assignes ne sont PAS portes par upsertTask :
@@ -3974,12 +3998,8 @@ class Store {
                             );
                         }
                     }
-                    // Tasks: parents first
-                    const sorted = [...data.tasks].sort((a, b) => {
-                        if (!a.parentId && b.parentId) return -1;
-                        if (a.parentId && !b.parentId) return 1;
-                        return 0;
-                    });
+                    // Tasks: chaque parent avant ses enfants, a tous les niveaux
+                    const sorted = parentsAvantEnfants(data.tasks);
                     for (const t of sorted) {
                         const newTask = this._data.tasks.find(tk => tk.id === idMap[t.id]);
                         if (newTask) {
@@ -4166,12 +4186,8 @@ class Store {
                         }
                     }
                 }
-                // 3. Tasks: parents first (null parentId), then children
-                const sortedTasks = [...data.tasks].sort((a, b) => {
-                    if (!a.parentId && b.parentId) return -1;
-                    if (a.parentId && !b.parentId) return 1;
-                    return 0;
-                });
+                // 3. Tasks: chaque parent avant ses enfants, a tous les niveaux
+                const sortedTasks = parentsAvantEnfants(data.tasks);
                 for (const task of sortedTasks) {
                     const newTask = this._data.tasks.find(t => t.id === idMap[task.id]);
                     if (newTask) {
@@ -4592,13 +4608,9 @@ class Store {
                 .catch(e => syncLog.record(`import : partage ressource « ${r.name} »`, e));
         }
 
-        /* Tâches : les parents d'abord, une ligne enfant référençant un parent
-           absent étant rejetée. Même tri que importProject(). */
-        const triees = [...tasks].sort((a, b) => {
-            if (!a.parentId && b.parentId) return -1;
-            if (a.parentId && !b.parentId) return 1;
-            return 0;
-        });
+        /* Tâches : chaque parent avant ses enfants, a tous les niveaux, une
+           ligne enfant référençant un parent absent étant rejetée. */
+        const triees = parentsAvantEnfants(tasks);
 
         for (const t of triees) {
             await supabaseStore.upsertTask(t).catch(e =>
