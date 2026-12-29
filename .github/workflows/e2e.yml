@@ -53,6 +53,10 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Tout l'historique : l'étape des tests lit le message du commit de
+          # tête de la PR et la liste des fichiers de test qu'elle change.
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -78,12 +82,43 @@ jobs:
         timeout-minutes: 5
         run: npx playwright install chromium
 
+      # PORTÉE DU RUN. La discipline du dépôt pousse d'abord le test SEUL,
+      # dans un commit « Test : … », pour lire son rouge avant le correctif.
+      # Ce rouge est tout entier dans les fichiers de test que la PR ajoute
+      # ou modifie : le reste de la suite n'a pas changé. Sur une PR dont
+      # TOUS les commits sont de tels commits, seuls ces fichiers tournent,
+      # en quelques minutes, au lieu de toute la suite (32 à 35 min, mesuré
+      # sur les runs du 28/12/2026), sur le projet Supabase qui sert aussi
+      # l'application.
+      #
+      # Partout ailleurs, toute la suite : dès qu'un commit de la PR n'est
+      # pas un commit de test (le correctif), sur main, ou sur une PR qui ne
+      # touche aucun fichier de test. Une PR qui porte un correctif n'est
+      # donc jamais fusionnée sans un run complet sur son commit de tête ;
+      # une PR de tests seuls l'est par le run de main qui suit sa fusion.
+      #
+      # Les noms de fichiers passent par un tableau, jamais par une
+      # interpolation dans la commande : une PR ne choisit pas ce que le
+      # shell exécute. Le projet « setup » (la connexion) tourne quand même :
+      # Playwright exécute les dépendances d'un projet filtré.
       - name: Run E2E tests
-        run: npm run test:e2e
+        run: |
+          fichiers=()
+          if [ "$EVENEMENT" = pull_request ]; then
+            sujets="$(git log --format=%s "$BASE..$TETE")"
+            if [ -n "$sujets" ] && ! grep -qv '^Test :' <<< "$sujets"; then
+              mapfile -t fichiers < <(git diff --name-only --diff-filter=ACMR "$BASE...$TETE" -- 'e2e/tests/*.spec.js')
+              echo "PR de tests seuls : ${#fichiers[@]} fichier(s) de test. ${fichiers[*]}"
+            fi
+          fi
+          npm run test:e2e -- "${fichiers[@]}"
         env:
           E2E_TEST_EMAIL: ${{ secrets.E2E_TEST_EMAIL }}
           E2E_TEST_PASSWORD: ${{ secrets.E2E_TEST_PASSWORD }}
           CI: true
+          EVENEMENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          TETE: ${{ github.event.pull_request.head.sha }}
 
       - name: Upload Playwright report
         if: always()
