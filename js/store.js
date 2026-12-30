@@ -3949,7 +3949,19 @@ class Store {
         this._invalidateResourceIndex();
                 });
 
-                // Import resources if present
+                /* Ressources du fichier. Une ressource qui existe deja (meme
+                   nom, meme role) est EMPRUNTEE : la copie la rattache par une
+                   ligne project_resources, et son projet proprietaire
+                   (resources.project_id, migration 027) ne change pas. La
+                   reecrire avec projectId = la copie la donnait a la copie, et
+                   supprimer la copie la supprimait en cascade, avec ses
+                   affectations dans tous les projets. L'export JSON ecrit
+                   toutes les ressources du compte : reimporte, il les donnait
+                   toutes. Une ressource nouvelle, elle, appartient a la copie.
+                   Meme partage qu'a l'import Excel et MS Project
+                   (_persisterImport). */
+                const ressourcesCreees = [];
+                const ressourcesEmpruntees = [];
                 if (data.resources) {
                     data.resources.forEach(r => {
                         const exists = this._data.resources.find(
@@ -3958,10 +3970,15 @@ class Store {
                         if (!exists) {
                             const newId = generateId();
                             idMap[r.id] = newId;
-                            this._data.resources.push({ ...r, id: newId, color: couleurHex(r.color) });
+                            const creee = { ...r, id: newId, projectId: newProjectId, color: couleurHex(r.color) };
+                            this._data.resources.push(creee);
+                            ressourcesCreees.push(creee);
                             this._invalidateResourceIndex();
                         } else {
                             idMap[r.id] = exists.id;
+                            if (!ressourcesCreees.includes(exists) && !ressourcesEmpruntees.includes(exists)) {
+                                ressourcesEmpruntees.push(exists);
+                            }
                         }
                     });
 
@@ -3988,15 +4005,17 @@ class Store {
                     } catch (e) {
                         syncLog.record(`import : projet « ${newProject.name} »`, e);
                     }
-                    // Resources
-                    for (const r of (data.resources || [])) {
-                        const mappedRes = this._data.resources.find(res => res.id === idMap[r.id]);
-                        if (mappedRes) {
-                            const syncRes = { ...mappedRes, projectId: newProjectId };
-                            await supabaseStore.upsertResource(syncRes).catch(e =>
-                                syncLog.record(`import : ressource « ${syncRes.name} »`, e)
-                            );
-                        }
+                    /* Ressources : celles que l'import cree lui appartiennent ;
+                       les autres sont empruntees, sans toucher a leur projet
+                       proprietaire (voir plus haut). */
+                    for (const res of ressourcesCreees) {
+                        await supabaseStore.upsertResource(res).catch(e =>
+                            syncLog.record(`import : ressource « ${res.name} »`, e)
+                        );
+                    }
+                    for (const res of ressourcesEmpruntees) {
+                        await Promise.resolve(supabaseStore.linkResourceToProject?.(newProjectId, res.id))
+                            .catch(e => syncLog.record(`import : partage ressource « ${res.name} »`, e));
                     }
                     // Tasks: chaque parent avant ses enfants, a tous les niveaux
                     const sorted = parentsAvantEnfants(data.tasks);
@@ -4070,12 +4089,17 @@ class Store {
             let lastProjectId = null;
 
             // 1. Préparer les IDs des ressources (sans les ajouter encore)
+            /* Une ressource qui existe deja (meme nom, meme role) est
+               EMPRUNTEE par le projet restaure, comme a l'import d'un projet
+               (voir importProject) : son projet proprietaire ne change pas. */
+            const empruntees = new Set();
             if (data.resources) {
                 data.resources.forEach(r => {
                     const exists = this._data.resources.find(
                         existing => existing.name === r.name && existing.role === r.role
                     );
                     idMap[r.id] = exists ? exists.id : generateId();
+                    if (exists) empruntees.add(exists.id);
                 });
             }
 
@@ -4174,10 +4198,18 @@ class Store {
                         }
                     }
                 }
-                // 2. Resources with remapped projectId
+                /* 2. Ressources : une ressource creee appartient au projet
+                   restaure ; une ressource existante est empruntee, son
+                   projet proprietaire ne change pas (voir plus haut). */
                 for (const res of (data.resources || [])) {
                     const mappedRes = this._data.resources.find(r => r.id === idMap[res.id]);
-                    if (mappedRes) {
+                    if (mappedRes && empruntees.has(mappedRes.id)) {
+                        const emprunteur = idMap[res.projectId];
+                        if (emprunteur) {
+                            await Promise.resolve(supabaseStore.linkResourceToProject?.(emprunteur, mappedRes.id))
+                                .catch(e => syncLog.record(`import : partage ressource « ${mappedRes.name} »`, e));
+                        }
+                    } else if (mappedRes) {
                         const syncRes = { ...mappedRes, projectId: idMap[res.projectId] || mappedRes.projectId };
                         try {
                             await supabaseStore.upsertResource(syncRes);
