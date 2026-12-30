@@ -2247,16 +2247,21 @@ class Store {
         return this._data.tasks[idx];
     }
 
-    async deleteTask(taskId) {
+    /** Supprime une tache et, d'abord, toutes ses descendantes, en un seul
+     *  geste annulable. Les appels recursifs (sousGeste) ne prennent pas
+     *  d'instantane : chacun en prenait un, et un Ctrl+Z ne rendait que
+     *  l'etat d'avant la DERNIERE suppression, soit la phase et sa derniere
+     *  enfant, sans la sous-phase ni son contenu. */
+    async deleteTask(taskId, sousGeste = false) {
         if (!this.canEdit()) { console.warn('[store] deleteTask: read-only project'); return; }
-        if (!this._batchingUndo) this._snapshot();
+        if (!this._batchingUndo && !sousGeste) this._snapshot();
         const task = this.getTask(taskId);
         if (!task) return;
 
-        // Delete children recursively
+        // Delete children recursively, sans instantane (voir plus haut)
         const children = this.getChildTasks(taskId);
         for (const child of children) {
-            await this.deleteTask(child.id);
+            await this.deleteTask(child.id, true);
         }
 
         const parentId = task.parentId;
