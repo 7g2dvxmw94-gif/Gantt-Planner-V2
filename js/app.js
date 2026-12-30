@@ -2700,10 +2700,25 @@ class App {
         setTimeout(() => document.addEventListener('click', close), 0);
     }
 
+    /** Les ressources d'un projet, pour un export : celles de son onglet
+     *  Ressources, et celles qu'affectent ses taches. store.getResources()
+     *  renvoie celles de TOUS les projets du compte : un fichier envoye a
+     *  un client portait donc le nom, le role et les taux des equipes des
+     *  autres clients. L'export PowerPoint se limitait deja aux ressources
+     *  affectees. */
+    _ressourcesDuProjet(project, tasks) {
+        const ids = new Set(project ? store.getProjectResources(project.id).map(r => r.id) : []);
+        tasks.forEach(t => {
+            (t.assignees || []).forEach(id => ids.add(id));
+            if (t.assignee) ids.add(t.assignee);
+        });
+        return [...ids].map(id => store.getResource(id)).filter(Boolean);
+    }
+
     _exportJSON() {
         const project = store.getActiveProject();
         const tasks = store.getTasks();
-        const resources = store.getResources();
+        const resources = this._ressourcesDuProjet(project, tasks);
 
         const data = { project, tasks, resources, exportedAt: new Date().toISOString() };
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -2800,7 +2815,7 @@ class App {
     _exportMSProjectXML() {
         const project = store.getActiveProject();
         const allTasks = store.getTasks();
-        const resources = store.getResources();
+        const resources = this._ressourcesDuProjet(project, allTasks);
 
         const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         const fmtDateTime = (d, time) => d ? `${d}T${time}` : '';
@@ -6725,7 +6740,7 @@ tr:nth-child(even){background:#fafbfc}
                     saveCurrentBtn.disabled = true;
                     const project = store.getActiveProject();
                     const tasks = store.getTasks();
-                    const resources = store.getResources();
+                    const resources = this._ressourcesDuProjet(project, tasks);
                     const data = { project, tasks, resources, exportedAt: new Date().toISOString() };
                     await cloudBackup.saveBackup(project.name, data);
                     this._showToast(t('toast.cloudSaveProject', { name: project.name, service: 'Google Drive' }), 'success');
@@ -7099,7 +7114,7 @@ tr:nth-child(even){background:#fafbfc}
                     saveCurrentBtn.disabled = true;
                     const project = store.getActiveProject();
                     const tasks = store.getTasks();
-                    const resources = store.getResources();
+                    const resources = this._ressourcesDuProjet(project, tasks);
                     const data = { project, tasks, resources, exportedAt: new Date().toISOString() };
                     await oneDriveBackup.saveBackup(project.name, data);
                     this._showToast(t('toast.cloudSaveProject', { name: project.name, service: 'OneDrive' }), 'success');
